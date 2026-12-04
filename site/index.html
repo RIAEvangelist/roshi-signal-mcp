@@ -96,6 +96,38 @@
           <span class="pill pill-cyan">6/6 Unit Tests Passing</span>
           <span class="pill pill-gold">MIT License</span>
         </div>
+
+        <nav class="registry-strip" aria-label="Published registries, directories, and AI client installs">
+          <a class="registry-badge badge-pypi" href="https://pypi.org/project/roshi-signal-mcp/" target="_blank" rel="noreferrer">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2L3.5 6.8v10.4L12 22l8.5-4.8V6.8L12 2zm0 2.3l6.1 3.5-6.1 3.5-6.1-3.5L12 4.3zm-6.5 5.2l5.5 3.1v6.5l-5.5-3.1V9.5zm13 0v6.5L13 19.1v-6.5l5.5-3.1z"/></svg>
+            <span><strong>PyPI</strong><small>uvx roshi-signal-mcp</small></span>
+          </a>
+
+          <a class="registry-badge badge-mcp" href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 12a4 4 0 0 1 4-4h8a4 4 0 0 1 0 8H8a4 4 0 0 1-4-4zm5-4v8m6-8v8"/></svg>
+            <span><strong>Official MCP Registry</strong><small>io.github.RIAEvangelist</small></span>
+          </a>
+
+          <a class="registry-badge badge-glama" href="https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16l-5.1 2.7 1-5.7-4.1-4 5.7-.8L12 3z"/></svg>
+            <span><strong>Glama</strong><small>Author Verified · Try Live</small></span>
+          </a>
+
+          <a class="registry-badge badge-mcpso" href="https://mcp.so/servers/roshi-mcp-server" target="_blank" rel="noreferrer">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 6h16v12H4zM8 10h8M8 14h5"/></svg>
+            <span><strong>MCP.so</strong><small>Directory Listing</small></span>
+          </a>
+
+          <a class="registry-badge badge-github" href="https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.2.0" target="_blank" rel="noreferrer">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.72 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.42.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.26 10.26 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"/></svg>
+            <span><strong>GitHub</strong><small>v0.2.0 Source &amp; Release</small></span>
+          </a>
+
+          <a class="registry-badge badge-clients" href="#ai-clients">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>
+            <span><strong>Antigravity · Claude · Codex</strong><small>Native Plugin Install</small></span>
+          </a>
+        </nav>
       </div>
 
       <div id="install" class="install-spotlight">
@@ -494,8 +526,15 @@ cd roshi-signal-mcp
   </main>
 
   <footer class="site-footer section-shell">
-    <p><strong>Roshi's Signal MCP</strong> (`roshi-signal-mcp` v0.2.0) · MIT License · Local-first Signal Desktop Plugin &amp; MCP Server.</p>
-    <p><a href="#top">Back to top &uarr;</a></p>
+    <p><strong>Roshi's Signal MCP</strong> (<code>roshi-signal-mcp</code> v0.2.0) · MIT License · Local-first Signal Desktop Plugin &amp; MCP Server.</p>
+    <p class="footer-links">
+      <a href="https://pypi.org/project/roshi-signal-mcp/" target="_blank" rel="noreferrer">PyPI</a> ·
+      <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">Official MCP Registry</a> ·
+      <a href="https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">Glama</a> ·
+      <a href="https://mcp.so/servers/roshi-mcp-server" target="_blank" rel="noreferrer">MCP.so</a> ·
+      <a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">GitHub</a> ·
+      <a href="#top">Back to top &uarr;</a>
+    </p>
   </footer>
 </body>
 </html>

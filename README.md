@@ -10,13 +10,17 @@
 </p>
 
 <p align="center">
-  <a href="https://riaevangelist.github.io/roshi-signal-mcp/"><strong>Visit the documentation site</strong></a>
+  <a href="https://riaevangelist.github.io/roshi-signal-mcp/"><strong>Documentation site</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/RIAEvangelist/roshi-signal-mcp"><strong>GitHub repository</strong></a>
+  <a href="https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.2.0"><strong>GitHub v0.2.0</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://pypi.org/project/roshi-signal-mcp/"><strong>PyPI package</strong></a>
+  <a href="https://pypi.org/project/roshi-signal-mcp/"><strong>PyPI (<code>uvx</code>)</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp"><strong>Glama directory</strong></a>
+  <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp"><strong>Official MCP Registry</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp"><strong>Glama (Try in Browser)</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://mcp.so/servers/roshi-mcp-server"><strong>MCP.so</strong></a>
 </p>
 
 <p align="center">
@@ -44,17 +48,24 @@
 </p>
 
 [![PyPI](https://img.shields.io/pypi/v/roshi-signal-mcp?color=3A76F0&logo=pypi&logoColor=white)](https://pypi.org/project/roshi-signal-mcp/)
-[![Python 3.10+](https://img.shields.io/badge/python-%3E%3D3.10-12d9c4?logo=python&logoColor=white)](#install-in-seconds)
-[![MCP 2.x](https://img.shields.io/badge/MCP-2.x%20stdio-12d9c4)](#works-with-every-major-ai)
-[![Antigravity Plugin](https://img.shields.io/badge/Antigravity-plugin-12d9c4)](#install-in-seconds)
+[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.RIAEvangelist%2Froshi--signal--mcp-12d9c4?logo=modelcontextprotocol&logoColor=white)](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp)
+[![Glama MCP Server](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp/badges/score.svg)](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp)
+[![MCP.so Directory](https://img.shields.io/badge/MCP.so-listed-3A76F0)](https://mcp.so/servers/roshi-mcp-server)
+[![GitHub Release](https://img.shields.io/github/v/release/RIAEvangelist/roshi-signal-mcp?color=3A76F0&logo=github&logoColor=white)](https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.2.0)
+
+[![Google Antigravity](https://img.shields.io/badge/Antigravity-plugin-12d9c4?logo=google&logoColor=white)](#install-in-seconds)
+[![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-12d9c4?logo=anthropic&logoColor=white)](#works-with-every-major-ai)
+[![OpenAI Codex](https://img.shields.io/badge/OpenAI%20Codex-plugin-12d9c4?logo=openai&logoColor=white)](#works-with-every-major-ai)
+[![Python 3.10+](https://img.shields.io/badge/python-%3E%3D3.10-3A76F0?logo=python&logoColor=white)](#install-in-seconds)
 [![Platforms: Windows, macOS, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-3A76F0)](#install-in-seconds)
 [![Unit tests](https://img.shields.io/badge/tests-6%20passing-12d9c4)](#verification)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5A623)](./LICENSE)
-[![Glama MCP Server](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp/badges/score.svg)](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp)
 
 ---
 
 ## Install in seconds
+
+> **Published & installable everywhere:** [PyPI (`uvx roshi-signal-mcp`)](https://pypi.org/project/roshi-signal-mcp/) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp) · [Glama (Try in Browser / Deploy)](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp) · [MCP.so](https://mcp.so/servers/roshi-mcp-server) · [GitHub Releases](https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.2.0)
 
 ### Antigravity (one command)
 

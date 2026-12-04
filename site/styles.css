@@ -388,6 +388,77 @@ h3 {
   color: var(--gold);
 }
 
+.registry-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.65rem;
+  margin-block: 0 2.25rem;
+  text-align: left;
+}
+
+.registry-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, rgb(12 24 48 / 0.92), rgb(6 14 32 / 0.92));
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.registry-badge:hover,
+.registry-badge:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--cyan);
+  box-shadow: 0 8px 22px rgb(18 217 196 / 0.14);
+}
+
+.registry-badge svg {
+  flex-shrink: 0;
+  color: var(--cyan);
+}
+
+.registry-badge.badge-pypi svg,
+.registry-badge.badge-mcpso svg {
+  color: var(--blue-soft);
+}
+
+.registry-badge.badge-glama svg {
+  color: var(--gold);
+}
+
+.registry-badge span {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  line-height: 1.2;
+}
+
+.registry-badge strong {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.registry-badge small {
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.footer-links a {
+  color: var(--blue-soft);
+}
+
+.footer-links a:hover {
+  color: var(--cyan);
+}
+
 /* Install spotlight */
 .install-spotlight {
   display: grid;
