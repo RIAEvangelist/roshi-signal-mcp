@@ -1,26 +1,29 @@
-"""Standalone CLI for Signal Desktop exporting, searching, linking, and sending."""
+"""Standalone CLI for Roshi's Signal MCP: export, search, privacy policy, watch daemon, and sending."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import sys
-from pathlib import Path
+import time
 
 from .desktop_db import SignalDesktopDB, strip_internal_fields
-from .exporter import export_conversation
+from .exporter import export_conversation, resume_export
+from .policy import PrivacyPolicy
 from .sender import SignalSender
+from .watcher import WatchEngine
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="roshi-signal-mcp",
-        description="Export Signal Desktop chats & decrypted media, search messages, and send via signal-cli.",
+        description="Export Signal Desktop chats & media, manage ignore/redaction policies, watch for triggers, and send via signal-cli.",
     )
     parser.add_argument("--signal-dir", default=None, help="Override Signal Desktop data directory")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_list = sub.add_parser("list", help="List Signal Desktop conversations")
+    # --- Core read/export ---
+    p_list = sub.add_parser("list", help="List non-ignored Signal Desktop conversations")
     p_list.add_argument("--search", "-s", default=None)
     p_list.add_argument("--type", choices=["group", "private"], default=None)
     p_list.add_argument("--limit", type=int, default=50)
@@ -36,17 +39,32 @@ def main(argv: list[str] | None = None) -> int:
     p_exp.add_argument("--formats", default="json,markdown,html", help="Comma-separated: json,markdown,html")
     p_exp.add_argument("--overwrite", action="store_true", help="Re-decrypt existing media files")
 
-    p_search = sub.add_parser("search", help="Search messages")
-    p_search.add_argument("query")
+    p_res = sub.add_parser("resume-export", help="Resume an interrupted export, repair missing files, or backfill newly downloaded media")
+    p_res.add_argument("output_dir", help="Path to existing export folder containing manifest.json")
+    p_res.add_argument("--since", default=None, help="Override start date")
+    p_res.add_argument("--until", default=None, help="Override end date")
+    p_res.add_argument("--expand-until-to-now", action="store_true", help="Drop saved until cap to include newer messages")
+
+    p_search = sub.add_parser("search", help="Search non-ignored messages with date, sender, media, regex, and context filters")
+    p_search.add_argument("query", nargs="?", default="")
     p_search.add_argument("--conversation", "-c", default=None)
+    p_search.add_argument("--since", default=None)
+    p_search.add_argument("--until", default=None)
+    p_search.add_argument("--sender", default=None)
+    p_search.add_argument("--has-media", action="store_true")
+    p_search.add_argument("--regex", action="store_true")
+    p_search.add_argument("--context", type=int, default=0, help="Surrounding messages before & after each match (0-10)")
+    p_search.add_argument("--offset", type=int, default=0)
     p_search.add_argument("--limit", type=int, default=30)
 
-    p_msgs = sub.add_parser("messages", help="Print recent messages from a conversation")
+    p_msgs = sub.add_parser("messages", help="Print messages from a conversation (supports date range)")
     p_msgs.add_argument("conversation")
     p_msgs.add_argument("--limit", type=int, default=20)
     p_msgs.add_argument("--since", default=None)
+    p_msgs.add_argument("--until", default=None)
     p_msgs.add_argument("--media-only", action="store_true")
 
+    # --- Sending / Linking ---
     sub.add_parser("send-status", help="Check signal-cli linking/sending status")
 
     p_link = sub.add_parser("link", help="Link signal-cli as a Signal device (generates QR PNG + HTML)")
@@ -65,9 +83,72 @@ def main(argv: list[str] | None = None) -> int:
     p_send.add_argument("--account", default=None)
     p_send.add_argument("--dry-run", action="store_true")
 
+    # --- Privacy Policy (Lock / Ignore / Redact) ---
+    p_pol = sub.add_parser("policy", help="Show, lock, or unlock the privacy policy")
+    p_pol.add_argument("action", choices=["show", "lock", "unlock"])
+
+    p_ign = sub.add_parser("ignore", help="Manage the strict ignore list")
+    p_ign.add_argument("action", choices=["list", "add", "remove"])
+    p_ign.add_argument("category", nargs="?", choices=["conversations", "senders", "keywords", "regexes"], default="conversations")
+    p_ign.add_argument("value", nargs="?", default="")
+
+    p_red = sub.add_parser("redact", help="Manage text/metadata redaction rules")
+    p_red.add_argument(
+        "action",
+        choices=["list", "preset-on", "preset-off", "add-term", "remove-term", "add-regex", "remove-regex", "enable", "disable", "test"],
+    )
+    p_red.add_argument("arg1", nargs="?", default="")
+    p_red.add_argument("arg2", nargs="?", default="")
+    p_red.add_argument("--replacement", default="[REDACTED]")
+    p_red.add_argument("--case-sensitive", action="store_true")
+    p_red.add_argument("--whole-word", action="store_true")
+
+    # --- Watch & Triggers ---
+    p_watch = sub.add_parser("watch", help="Manage and run Signal watch/trigger rules")
+    wsub = p_watch.add_subparsers(dest="wcmd", required=True)
+    wsub.add_parser("list", help="List watch rules")
+    wsub.add_parser("status", help="Show watcher cursor and recent events")
+
+    pw_add = wsub.add_parser("add", help="Add a watch rule")
+    pw_add.add_argument("--name", required=True)
+    pw_add.add_argument("--conversation", default=None)
+    pw_add.add_argument("--sender", default=None)
+    pw_add.add_argument("--contains", default=None)
+    pw_add.add_argument("--regex", default=None)
+    pw_add.add_argument("--has-media", action="store_true")
+    pw_add.add_argument("--include-outgoing", action="store_true")
+    pw_add.add_argument("--cooldown", type=int, default=0)
+    pw_add.add_argument("--reply", default=None, help="Auto-reply message template")
+    pw_add.add_argument("--export-dir", default=None, help="Auto-export chat/media into this directory")
+    pw_add.add_argument("--command", default=None, help="Shell command template to execute")
+    pw_add.add_argument("--antigravity-prompt", default=None, help="Prompt template to launch an Antigravity conversation")
+
+    pw_en = wsub.add_parser("enable", help="Enable a watch rule")
+    pw_en.add_argument("rule_id")
+    pw_dis = wsub.add_parser("disable", help="Disable a watch rule")
+    pw_dis.add_argument("rule_id")
+    pw_del = wsub.add_parser("delete", help="Delete a watch rule")
+    pw_del.add_argument("rule_id")
+
+    pw_chk = wsub.add_parser("check", help="Print brand-new messages since last cursor")
+    pw_chk.add_argument("--conversation", default=None)
+    pw_chk.add_argument("--no-advance", action="store_true")
+    pw_chk.add_argument("--include-outgoing", action="store_true")
+
+    pw_once = wsub.add_parser("run-once", help="Evaluate all enabled watch rules once")
+    pw_once.add_argument("--dry-run", action="store_true")
+
+    pw_run = wsub.add_parser("run", help="Run the live foreground watcher daemon (Ctrl+C to stop)")
+    pw_run.add_argument("--interval", type=float, default=3.0)
+
+    pw_rst = wsub.add_parser("reset-cursor", help="Reset watch cursor to now or a specific timestamp")
+    pw_rst.add_argument("--since", default=None)
+
     args = parser.parse_args(argv)
-    db = SignalDesktopDB(args.signal_dir)
+    policy = PrivacyPolicy()
+    db = SignalDesktopDB(args.signal_dir, policy=policy)
     sender = SignalSender(desktop_db=db)
+    watcher = WatchEngine(db=db, sender=sender, policy=policy)
 
     if args.cmd == "list":
         convs = db.list_conversations(search=args.search, conv_type=args.type, limit=args.limit)
@@ -96,8 +177,30 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 
+    if args.cmd == "resume-export":
+        res = resume_export(
+            db=db,
+            output_dir=args.output_dir,
+            since=args.since,
+            until=args.until,
+            expand_until_to_now=args.expand_until_to_now,
+        )
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+
     if args.cmd == "search":
-        res = db.search_messages(args.query, conversation=args.conversation, limit=args.limit)
+        res = db.search_messages(
+            args.query,
+            conversation=args.conversation,
+            limit=args.limit,
+            since=args.since,
+            until=args.until,
+            sender=args.sender,
+            has_media=args.has_media,
+            regex=args.regex,
+            context_messages=args.context,
+            offset=args.offset,
+        )
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 
@@ -106,6 +209,7 @@ def main(argv: list[str] | None = None) -> int:
             args.conversation,
             limit=args.limit,
             since=args.since,
+            until=args.until,
             has_media=args.media_only,
         )
         res["messages"] = strip_internal_fields(res["messages"])
@@ -142,6 +246,113 @@ def main(argv: list[str] | None = None) -> int:
             dry_run=args.dry_run,
         )
         print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "policy":
+        if args.action == "show":
+            print(json.dumps(policy.get_summary(), indent=2, ensure_ascii=False))
+        elif args.action == "lock":
+            print(json.dumps(policy.set_locked(True), indent=2, ensure_ascii=False))
+        elif args.action == "unlock":
+            print(json.dumps(policy.set_locked(False), indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "ignore":
+        if args.action == "list":
+            print(json.dumps(policy.get_summary()["ignore"], indent=2, ensure_ascii=False))
+        elif args.action == "add":
+            print(json.dumps(policy.add_ignore(args.category, args.value), indent=2, ensure_ascii=False))
+        elif args.action == "remove":
+            # CLI operator is allowed to edit even if locked via CLI
+            print(json.dumps(policy.remove_ignore(args.category, args.value, allow_when_locked=True), indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "redact":
+        act = args.action
+        if act == "list":
+            print(json.dumps(policy.get_summary()["redaction"], indent=2, ensure_ascii=False))
+        elif act == "preset-on":
+            print(json.dumps(policy.enable_redaction_preset(args.arg1), indent=2, ensure_ascii=False))
+        elif act == "preset-off":
+            print(json.dumps(policy.disable_redaction_preset(args.arg1, allow_when_locked=True), indent=2, ensure_ascii=False))
+        elif act == "add-term":
+            print(json.dumps(policy.add_redaction_term(args.arg1, args.replacement, args.case_sensitive, args.whole_word), indent=2, ensure_ascii=False))
+        elif act == "remove-term":
+            print(json.dumps(policy.remove_redaction_term(args.arg1, allow_when_locked=True), indent=2, ensure_ascii=False))
+        elif act == "add-regex":
+            print(json.dumps(policy.add_redaction_regex(args.arg1, args.arg2, args.replacement, args.case_sensitive), indent=2, ensure_ascii=False))
+        elif act == "remove-regex":
+            print(json.dumps(policy.remove_redaction_regex(args.arg1, allow_when_locked=True), indent=2, ensure_ascii=False))
+        elif act == "enable":
+            print(json.dumps(policy.set_redaction_enabled(True, allow_when_locked=True), indent=2, ensure_ascii=False))
+        elif act == "disable":
+            print(json.dumps(policy.set_redaction_enabled(False, allow_when_locked=True), indent=2, ensure_ascii=False))
+        elif act == "test":
+            red, hits = policy.redact_text(args.arg1)
+            print(json.dumps({"ignored": policy.is_text_ignored(args.arg1), "hits": hits, "redacted": red}, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "watch":
+        wc = args.wcmd
+        if wc == "list":
+            print(json.dumps(watcher.list_rules(), indent=2, ensure_ascii=False))
+        elif wc == "status":
+            print(json.dumps(watcher.get_status(), indent=2, ensure_ascii=False))
+        elif wc == "add":
+            actions = []
+            if args.reply:
+                actions.append({"type": "reply", "message": args.reply})
+            if args.export_dir:
+                actions.append({"type": "export", "outputDir": args.export_dir})
+            if args.command:
+                actions.append({"type": "command", "command": args.command})
+            if args.antigravity_prompt:
+                actions.append({"type": "antigravity_task", "prompt": args.antigravity_prompt})
+            if not actions:
+                parser.error("Provide at least one action: --reply, --export-dir, --command, or --antigravity-prompt")
+            rule = watcher.add_rule(
+                name=args.name,
+                actions=actions,
+                conversation=args.conversation,
+                sender=args.sender,
+                contains=args.contains,
+                regex=args.regex,
+                has_media=args.has_media,
+                include_outgoing=args.include_outgoing,
+                cooldown_seconds=args.cooldown,
+            )
+            print(json.dumps(rule, indent=2, ensure_ascii=False))
+        elif wc == "enable":
+            print(json.dumps(watcher.set_rule_enabled(args.rule_id, True), indent=2, ensure_ascii=False))
+        elif wc == "disable":
+            print(json.dumps(watcher.set_rule_enabled(args.rule_id, False), indent=2, ensure_ascii=False))
+        elif wc == "delete":
+            print(json.dumps(watcher.delete_rule(args.rule_id), indent=2, ensure_ascii=False))
+        elif wc == "check":
+            print(
+                json.dumps(
+                    watcher.check_new_messages(
+                        conversation=args.conversation,
+                        advance_cursor=not args.no_advance,
+                        include_outgoing=args.include_outgoing,
+                    ),
+                    indent=2,
+                    ensure_ascii=False,
+                )
+            )
+        elif wc == "run-once":
+            print(json.dumps(watcher.run_once(dry_run=args.dry_run), indent=2, ensure_ascii=False))
+        elif wc == "reset-cursor":
+            print(json.dumps(watcher.reset_cursor(since=args.since), indent=2, ensure_ascii=False))
+        elif wc == "run":
+            print(f"Watching Signal Desktop every {args.interval}s (Ctrl+C to stop)...", file=sys.stderr)
+            watcher.start_background(poll_interval=args.interval)
+            try:
+                while True:
+                    time.sleep(1.0)
+            except KeyboardInterrupt:
+                watcher.stop_background()
+                print("Watcher stopped.", file=sys.stderr)
         return 0
 
     return 1

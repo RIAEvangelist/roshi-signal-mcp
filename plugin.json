@@ -1,12 +1,12 @@
 {
   "name": "roshi-signal-mcp",
   "displayName": "Roshi's Signal MCP",
-  "version": "0.1.0",
-  "description": "Read, search, and export Signal Desktop chats and decrypted media attachments live, and optionally send Signal messages and files via signal-cli.",
+  "version": "0.2.0",
+  "description": "Read, search, and export Signal Desktop chats and decrypted media live, enforce ignore lists and text redaction policies, watch incoming messages with trigger rules, and send messages via signal-cli.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "List my Signal Desktop chats and show which ones have media",
-    "Export a Signal chat with all decrypted photos and PDFs since last month",
-    "Set up Signal QR linking so I can send messages from Antigravity"
+    "Search my Signal chats for receipts from last month with surrounding context",
+    "Set up an ignore list and SSN/email redaction rules before exporting a chat",
+    "Create a watch rule: when someone messages 'urgent', auto-reply and kick off a task"
   ]
 }

@@ -1,50 +1,46 @@
 # Roshi's Signal MCP (`roshi-signal-mcp`)
 
-An **Antigravity plugin**, **MCP server**, and **standalone CLI** for reading, searching, and exporting **Signal Desktop** chats and decrypted media attachments live — plus optional message & file sending via `signal-cli`.
+An **Antigravity plugin**, **MCP server** (works with Antigravity, Codex, Claude Desktop, Cursor, etc.), and **standalone CLI** for reading, searching, exporting, redacting, watching, and sending **Signal Desktop** messages and decrypted media.
 
 ## Features
 
 - **Live Read-Only Signal Desktop Access (Signal Desktop 7.x / 8.x)**
-  - Works while Signal Desktop is running (WAL-safe read-only SQLCipher 4 connection with automatic temp-snapshot fallback).
-  - Unwraps Signal Desktop's local database key in memory using your OS credential store:
-    - **Windows**: DPAPI + `Local State` AES-256-GCM
-    - **macOS**: Keychain (`Signal Safe Storage`)
-    - **Linux**: GNOME Keyring / `secret-tool` (`v11`) or default (`v10`)
-  - Decrypts `version = 2` encrypted attachments in `attachments.noindex/` (AES-256-CBC + HMAC-SHA256 + PKCS#7 unpadding + zero-padding trim).
-  - Expands `long-message` text attachments, preserves quotes and reactions, and reports any attachments not cached locally on disk.
-- **Full & Incremental Media Exports**
-  - Saves decrypted media into `media/` with chronological filenames (`YYYY-MM-DD_HHMMSS_<sender>_<id>_<idx>.<ext>`) and original message timestamps (`mtime`).
-  - Generates `messages.json`, `chat.md`, a self-contained searchable `index.html` gallery, and `manifest.json`.
-  - Incremental by default (`skip_existing=True` and optional `--since`), so re-running only exports new media.
-- **Optional Message & Attachment Sending (`signal-cli`)**
-  - Generates a scannable QR code PNG + browser-ready HTML page (`link_signal_device` / `link --open --wait`) to pair as a Signal linked device.
-  - Resolves recipients by Signal Desktop conversation name, E.164 phone number (`+1...`), UUID, or base64 group ID.
-  - Auto-detects `signal-cli` on `PATH`, `SIGNAL_CLI_BIN`, Homebrew (`/opt/homebrew/bin/signal-cli`), `~/.local/bin/signal-cli`, or WSL2 Ubuntu on Windows.
+  - Works while Signal Desktop is open (WAL-safe read-only SQLCipher 4 with temp-snapshot fallback).
+  - Cross-platform key unwrapping in memory: **Windows** (DPAPI + `Local State` AES-GCM), **macOS** (Keychain), **Linux** (`secret-tool` / GNOME Keyring).
+  - Decrypts Signal Desktop `version = 2` encrypted attachments (`attachments.noindex/`) and expands `long-message` attachments, quotes, and reactions.
+- **Direct AI Message Search & Date Ranges**
+  - `search_messages` queries SQLite directly (no need to export first) with inclusive date ranges (`since`/`until`), sender filter, `has_media`, regex matching, pagination (`offset`), and surrounding conversation context (`context_messages`).
+- **Crash-Safe, Resumable & Repairable Media Exports**
+  - Exports decrypted media atomically (`.part` → final file) with chronological filenames and original timestamps, plus `messages.json`, `chat.md`, a searchable `index.html` gallery, and `manifest.json`.
+  - `resume_export` recovers from interrupted runs, repairs deleted/corrupt files, backfills attachments newly downloaded in Signal Desktop, and appends new messages.
+- **Strict Ignore List & Text Redaction (`~/.roshi-signal-mcp/privacy_policy.json`)**
+  - **Ignore list** blocks conversations (exact/glob/ID), senders (including their messages inside shared groups), keywords, and regexes across **all** reads, searches, exports, extractions, watch rules, and (by default) sending.
+  - **Text & metadata redaction** with built-in presets (`ssn`, `credit_card` Luhn-validated, `email`, `phone`, `secrets`, `bank_account`, `ipv4`) plus custom terms and regexes — applied to message bodies, quotes, captions, filenames, transcripts, search anti-oracle filtering, and watch payloads. *(Note: redaction applies to text/metadata, not OCR inside binary images/PDFs; optional `blockMediaOnRedactedMessage` can exclude media on redacted messages.)*
+  - **CLI Policy Lock (`policy lock`)**: prevents MCP/AI callers from removing ignore entries or weakening redaction rules unless unlocked from the CLI.
+- **Watch & Trigger Automation Engine (`~/.roshi-signal-mcp/watch_rules.json`)**
+  - Declarative rules ("when I get a Signal message from X or saying Y or with a photo → auto-reply, export, launch an Antigravity task, or run a CLI command like `codex exec`").
+  - Supports both a live background watcher (`manage_signal_watcher start` / `watch run`) and cursor-tracked one-shot checks (`check_new_messages` / `run_watch_rules_once`) for `/schedule` or cron.
+- **Optional Message & File Sending (`signal-cli`)**
+  - One-step QR device linking (generates PNG + browser-ready HTML page), recipient resolution by conversation name / phone / group ID, and dry-run previews.
 
 ---
 
 ## Install as an Antigravity Plugin
 
-### Option A: One-command Windows installer
+### Windows (One-Command Installer)
 ```powershell
 git clone <your-repo-url> roshi-signal-mcp
 cd roshi-signal-mcp
 .\setup.ps1 -InstallPlugin -InstallSignalCli
 ```
-*(Omit `-InstallSignalCli` if you only want read/export and don't need sending.)*
+*(Omit `-InstallSignalCli` if you only want read/search/export/watch without sending.)*
 
-### Option B: Manual / Cross-Platform Plugin Install
-Copy this folder into `~/.gemini/config/plugins/roshi-signal-mcp/`:
-- **Windows**: `%USERPROFILE%\.gemini\config\plugins\roshi-signal-mcp`
-- **macOS / Linux**: `~/.gemini/config/plugins/roshi-signal-mcp`
-
-On first launch, `bootstrap_mcp.py` automatically creates a dedicated Python virtual environment at `~/.cache/roshi-signal-mcp/venv` and installs `sqlcipher3`, `cryptography`, `mcp`, and `qrcode[pil]`.
+### macOS / Linux / Manual Install
+Copy this folder into `~/.gemini/config/plugins/roshi-signal-mcp/`. On first launch, `bootstrap_mcp.py` creates a private venv at `~/.cache/roshi-signal-mcp/venv` and installs all dependencies automatically.
 
 ---
 
-## Use with Other MCP Clients (Claude Desktop, Cursor, etc.)
-
-Add to your MCP config file (replace `/path/to/roshi-signal-mcp` with your clone path):
+## Use with Codex, Claude Desktop, Cursor, or Any MCP Client
 
 ```json
 {
@@ -59,49 +55,45 @@ Add to your MCP config file (replace `/path/to/roshi-signal-mcp` with your clone
 
 ---
 
-## MCP Tools
+## MCP Tools (21 Total)
 
-| Tool | Description |
+| Category | Tools |
 | :--- | :--- |
-| `list_conversations` | List/filter Signal Desktop chats & groups with message and local media counts |
-| `get_messages` | Read messages from a conversation (date filters, `has_media`, text search) |
-| `search_messages` | Search message text, captions, and attachment filenames across chats |
-| `export_conversation` | Export messages + decrypted media to JSON, Markdown, and an HTML gallery |
-| `extract_attachment` | Decrypt a single attachment by `message_id` to disk for direct inspection |
-| `signal_send_status` | Check `signal-cli` installation and linked account status |
-| `link_signal_device` | Start Signal linked-device pairing and generate a QR PNG + HTML page |
-| `sync_signal_account` | Sync contacts and groups from your phone into `signal-cli` |
-| `send_signal_message` | Send text and/or file attachments to a chat name, group ID, or phone number |
+| **Read & Search** | `list_conversations`, `get_messages`, `search_messages`, `extract_attachment` |
+| **Export & Resume** | `export_conversation`, `resume_export` |
+| **Privacy Policy** | `get_privacy_policy`, `manage_ignore_list`, `manage_redaction_rules`, `test_redaction` |
+| **Watch & Triggers** | `list_watch_rules`, `add_watch_rule`, `toggle_watch_rule`, `delete_watch_rule`, `check_new_messages`, `run_watch_rules_once`, `manage_signal_watcher` |
+| **Sending (`signal-cli`)** | `signal_send_status`, `link_signal_device`, `sync_signal_account`, `send_signal_message` |
 
 ---
 
 ## CLI Quick Reference
 
 ```powershell
-# List conversations matching a keyword
-.\signal-cli-tool.ps1 list --search "Family"
+# Search directly with date range, media filter, and ±2 context messages
+.\signal-cli-tool.ps1 search "invoice" --conversation "Family Chat" --since 2026-06-01 --until 2026-06-30 --context 2
 
-# Export a chat + all decrypted media to ~/SignalExports/<chat-name> (incremental)
-.\signal-cli-tool.ps1 export "Family Chat"
+# Export a date range and later resume/backfill newly downloaded media
+.\signal-cli-tool.ps1 export "Family Chat" --since 2026-01-01 --until 2026-06-30 --output "C:\Exports\Family_H1"
+.\signal-cli-tool.ps1 resume-export "C:\Exports\Family_H1" --expand-until-to-now
 
-# Export only media since a date into a custom folder
-.\signal-cli-tool.ps1 export "Family Chat" --since 2026-09-01 --media-only --output "C:\Path\To\Receipts"
+# Configure ignore list & redaction rules, then lock policy from AI tampering
+.\signal-cli-tool.ps1 ignore add conversations "Attorney*"
+.\signal-cli-tool.ps1 ignore add senders "+15551234567"
+.\signal-cli-tool.ps1 redact preset-on ssn
+.\signal-cli-tool.ps1 redact preset-on secrets
+.\signal-cli-tool.ps1 redact add-term "ClientName" --replacement "[REDACTED:CLIENT]" --whole-word
+.\signal-cli-tool.ps1 policy lock
 
-# Pair signal-cli as a linked device (opens QR code in your browser)
+# Watch rules & live daemon
+.\signal-cli-tool.ps1 watch add --name "Urgent Ack" --contains "urgent" --reply "Got it, {sender}!"
+.\signal-cli-tool.ps1 watch run --interval 3
+
+# Link signal-cli via browser QR code & send
 .\signal-cli-tool.ps1 link --open --wait
-
-# Sync contacts and groups after scanning QR
 .\signal-cli-tool.ps1 sync
-
-# Preview (dry-run) sending a message
 .\signal-cli-tool.ps1 send "Family Chat" "Hello!" --dry-run
 ```
-
-## Security & Privacy
-
-- All Signal Desktop reading and decryption happens **100% locally** on your machine under your own OS user session; keys are held in memory only and never written to disk.
-- Exports default to `~/SignalExports/` (outside the plugin directory). Exported JSON/HTML/media files are unencrypted — store them in a secure location.
-- Sending messages requires explicitly pairing `signal-cli` by scanning a QR code from your primary Signal mobile app, and can be revoked anytime in **Signal → Settings → Linked Devices**.
 
 ## License
 

@@ -1,4 +1,13 @@
-"""Antigravity / MCP 2.x Server for Signal Desktop export, reading, and sending."""
+"""Roshi's Signal MCP — Antigravity / MCP 2.x Server for Signal Desktop.
+
+Capabilities:
+- Read, search, and export Signal Desktop chats & decrypted media (live, read-only)
+- Strict privacy policy enforcement: ignore list (conversations, senders, keywords, regexes)
+  and text/metadata redaction rules (built-in presets + custom terms/regexes) with optional CLI lock
+- Watch & trigger automation rules (match incoming Signal messages -> reply, export,
+  spawn Antigravity tasks, or run CLI commands like Codex)
+- Send Signal messages & attachments via linked signal-cli
+"""
 
 from __future__ import annotations
 
@@ -8,24 +17,35 @@ from mcp.server.mcpserver import MCPServer
 
 from .desktop_db import SignalDesktopDB, strip_internal_fields
 from .exporter import export_conversation as run_export
+from .exporter import resume_export as run_resume_export
+from .policy import PrivacyPolicy
 from .sender import SignalSender
+from .watcher import WatchEngine
 
-db = SignalDesktopDB()
+policy = PrivacyPolicy()
+db = SignalDesktopDB(policy=policy)
 sender = SignalSender(desktop_db=db)
+watcher = WatchEngine(db=db, sender=sender, policy=policy)
 
 mcp = MCPServer(
     name="roshi-signal-mcp",
     instructions=(
         "Read, search, and export Signal Desktop conversations and decrypted media attachments "
-        "(live, read-only), and optionally send Signal messages/media via linked signal-cli."
+        "(live, read-only), enforce ignore lists and text redaction policies, watch for incoming "
+        "Signal messages with trigger rules, and send Signal messages/media via linked signal-cli."
     ),
 )
 
 
+# ----------------------------------------------------------------------
+# Reading, Searching & Exporting
+# ----------------------------------------------------------------------
+
+
 @mcp.tool(
     description=(
-        "List Signal Desktop conversations (chats and groups) ordered by most recent activity, "
-        "including message counts and local attachment counts."
+        "List non-ignored Signal Desktop conversations (chats and groups) ordered by most recent "
+        "activity, including message counts and local attachment counts."
     )
 )
 def list_conversations(
@@ -33,7 +53,7 @@ def list_conversations(
     conv_type: str | None = None,
     limit: int = 50,
 ) -> list[dict[str, Any]]:
-    """List conversations from Signal Desktop.
+    """List conversations from Signal Desktop (automatically omits ignored conversations).
 
     Args:
         search: Optional case-insensitive filter matched against chat name, phone number, or ID.
@@ -46,7 +66,7 @@ def list_conversations(
 @mcp.tool(
     description=(
         "Fetch messages from a Signal Desktop conversation (matched by name, ID, groupId, or phone). "
-        "Includes sender names, timestamps, expanded long messages, quotes, reactions, and attachment metadata."
+        "Enforces ignore list and text/metadata redaction rules automatically."
     )
 )
 def get_messages(
@@ -83,28 +103,57 @@ def get_messages(
 
 
 @mcp.tool(
-    description="Search Signal Desktop messages across all chats or within a specific chat."
+    description=(
+        "Search non-ignored Signal Desktop messages directly in the database (faster and cleaner than "
+        "exporting first). Supports date ranges (since/until inclusive), sender filter, media filter, "
+        "regex matching, pagination, and surrounding context messages (±N), with automatic redaction."
+    )
 )
 def search_messages(
-    query: str,
+    query: str = "",
     conversation: str | None = None,
     limit: int = 50,
+    since: str | None = None,
+    until: str | None = None,
+    sender: str | None = None,
+    has_media: bool = False,
+    regex: bool = False,
+    context_messages: int = 0,
+    offset: int = 0,
 ) -> list[dict[str, Any]]:
-    """Search message text, captions, and attachment filenames.
+    """Search message text, captions, and attachment filenames with rich filters.
 
     Args:
-        query: Case-insensitive search string.
+        query: Case-insensitive substring or regex pattern (can be empty when filtering by date/sender/media).
         conversation: Optional conversation name/ID to restrict search.
         limit: Max matching messages (default 50).
+        since: Optional inclusive start date/time ('2026-06-01', '30d', or epoch ms).
+        until: Optional inclusive end date/time ('2026-06-30' includes all of June 30).
+        sender: Optional sender name, phone number, or 'me'.
+        has_media: If True, only match messages that contain attachments.
+        regex: If True, treat query as a regular expression.
+        context_messages: Number of surrounding messages before & after each hit (0-10, default 0).
+        offset: Pagination offset (default 0).
     """
-    return db.search_messages(query=query, conversation=conversation, limit=limit)
+    return db.search_messages(
+        query=query,
+        conversation=conversation,
+        limit=limit,
+        since=since,
+        until=until,
+        sender=sender,
+        has_media=has_media,
+        regex=regex,
+        context_messages=context_messages,
+        offset=offset,
+    )
 
 
 @mcp.tool(
     description=(
         "Export a Signal Desktop conversation and decrypt all local media attachments (images, PDFs, "
         "videos, documents) into a folder with JSON, Markdown, and a searchable HTML gallery. "
-        "Supports incremental syncing via skip_existing=True and optional since/until date filters."
+        "Strictly enforces ignore lists and text/metadata redaction rules."
     )
 )
 def export_conversation(
@@ -144,8 +193,38 @@ def export_conversation(
 
 @mcp.tool(
     description=(
+        "Resume an interrupted export, repair deleted or corrupt media files, backfill attachments "
+        "that Signal Desktop has newly downloaded since the last run, and pick up any new messages. "
+        "Reads conversation and options directly from <output_dir>/manifest.json."
+    )
+)
+def resume_export(
+    output_dir: str,
+    since: str | None = None,
+    until: str | None = None,
+    expand_until_to_now: bool = False,
+) -> dict[str, Any]:
+    """Resume, repair, or backfill an existing Signal export folder.
+
+    Args:
+        output_dir: Path to an existing export folder containing manifest.json.
+        since: Optional override for start date filter (defaults to saved manifest option).
+        until: Optional override for end date filter (defaults to saved manifest option).
+        expand_until_to_now: If True, clear any saved `until` cap so newly arrived messages are included.
+    """
+    return run_resume_export(
+        db=db,
+        output_dir=output_dir,
+        since=since,
+        until=until,
+        expand_until_to_now=expand_until_to_now,
+    )
+
+
+@mcp.tool(
+    description=(
         "Decrypt and save a single attachment from a Signal message by message_id so it can be "
-        "opened or inspected directly."
+        "opened or inspected directly (blocked if conversation/message is ignored)."
     )
 )
 def extract_attachment(
@@ -165,6 +244,291 @@ def extract_attachment(
         attachment_index=attachment_index,
         output_path=output_path,
     )
+
+
+# ----------------------------------------------------------------------
+# Privacy Policy: Strict Ignore List & Text Redaction
+# ----------------------------------------------------------------------
+
+
+@mcp.tool(
+    description=(
+        "Inspect the active Signal privacy policy: ignore list (blocked conversations, senders, "
+        "keywords, regexes), redaction rules & presets, lock state, and policy file path."
+    )
+)
+def get_privacy_policy() -> dict[str, Any]:
+    """Return the active privacy policy configuration and available built-in redaction presets."""
+    return policy.get_summary()
+
+
+@mcp.tool(
+    description=(
+        "Add or remove entries from the strict Signal ignore list (things that must NEVER be read, "
+        "searched, exported, extracted, watched, or optionally messaged). "
+        "If the policy is locked via CLI, entries can still be added but cannot be removed."
+    )
+)
+def manage_ignore_list(
+    action: str,
+    category: str = "conversations",
+    value: str = "",
+    block_send_to_ignored: bool | None = None,
+) -> dict[str, Any]:
+    """Manage the strict ignore list.
+
+    Args:
+        action: 'add', 'remove', or 'set_block_send'.
+        category: One of 'conversations', 'senders', 'keywords', 'regexes' (for add/remove).
+        value: Conversation name/ID/glob, sender name/phone/UUID, keyword, or regex pattern.
+        block_send_to_ignored: For action='set_block_send', True to block sending to ignored targets.
+    """
+    act = action.strip().lower()
+    if act == "add":
+        return policy.add_ignore(category=category, value=value)
+    if act == "remove":
+        return policy.remove_ignore(category=category, value=value, allow_when_locked=False)
+    if act == "set_block_send":
+        if block_send_to_ignored is None:
+            raise ValueError("Provide block_send_to_ignored=True/False for action='set_block_send'.")
+        return policy.set_block_send_to_ignored(block_send_to_ignored, allow_when_locked=False)
+    raise ValueError("Invalid action. Use 'add', 'remove', or 'set_block_send'.")
+
+
+@mcp.tool(
+    description=(
+        "Configure Signal text/metadata redaction rules (applies to all reads, searches, exports, "
+        "filenames, and watch payloads; note that binary images/PDFs are not OCR-redacted, though "
+        "block_media_on_redacted can block media on redacted messages). "
+        "When the policy is locked via CLI, rules can be strengthened/added but not weakened."
+    )
+)
+def manage_redaction_rules(
+    action: str,
+    preset: str | None = None,
+    term: str | None = None,
+    name: str | None = None,
+    pattern: str | None = None,
+    replacement: str = "[REDACTED]",
+    case_sensitive: bool = False,
+    whole_word: bool = False,
+    enabled: bool | None = None,
+) -> dict[str, Any]:
+    """Configure redaction presets, literal terms, and custom regexes.
+
+    Args:
+        action: One of 'enable_preset', 'disable_preset', 'add_term', 'remove_term',
+            'add_regex', 'remove_regex', 'set_enabled', 'set_block_media_on_redacted'.
+        preset: Preset name: 'ssn', 'credit_card', 'email', 'phone', 'secrets', 'bank_account', 'ipv4'.
+        term: Literal text term to redact (for add_term/remove_term).
+        name: Custom regex rule label (for add_regex/remove_regex).
+        pattern: Regex pattern (for add_regex).
+        replacement: Replacement label (default '[REDACTED]').
+        case_sensitive: Match case sensitively (default False).
+        whole_word: For add_term, match whole words only (default False).
+        enabled: Boolean value for set_enabled or set_block_media_on_redacted.
+    """
+    act = action.strip().lower()
+    if act == "enable_preset":
+        if not preset:
+            raise ValueError("Provide 'preset' name.")
+        return policy.enable_redaction_preset(preset)
+    if act == "disable_preset":
+        if not preset:
+            raise ValueError("Provide 'preset' name.")
+        return policy.disable_redaction_preset(preset, allow_when_locked=False)
+    if act == "add_term":
+        if not term:
+            raise ValueError("Provide 'term'.")
+        return policy.add_redaction_term(
+            term=term,
+            replacement=replacement,
+            case_sensitive=case_sensitive,
+            whole_word=whole_word,
+        )
+    if act == "remove_term":
+        if not term:
+            raise ValueError("Provide 'term'.")
+        return policy.remove_redaction_term(term, allow_when_locked=False)
+    if act == "add_regex":
+        if not name or not pattern:
+            raise ValueError("Provide both 'name' and 'pattern'.")
+        return policy.add_redaction_regex(
+            name=name,
+            pattern=pattern,
+            replacement=replacement,
+            case_sensitive=case_sensitive,
+        )
+    if act == "remove_regex":
+        if not name:
+            raise ValueError("Provide 'name'.")
+        return policy.remove_redaction_regex(name, allow_when_locked=False)
+    if act == "set_enabled":
+        if enabled is None:
+            raise ValueError("Provide enabled=True/False.")
+        return policy.set_redaction_enabled(enabled, allow_when_locked=False)
+    if act == "set_block_media_on_redacted":
+        if enabled is None:
+            raise ValueError("Provide enabled=True/False.")
+        return policy.set_block_media_on_redacted(enabled, allow_when_locked=False)
+    raise ValueError(f"Unknown action '{action}'.")
+
+
+@mcp.tool(
+    description="Test sample text against the active redaction rules and ignore keywords without touching Signal."
+)
+def test_redaction(sample_text: str) -> dict[str, Any]:
+    """Preview how sample text will be redacted or ignored under the current privacy policy."""
+    redacted, hits = policy.redact_text(sample_text)
+    ignored = policy.is_text_ignored(sample_text)
+    return {
+        "ignoredByKeywordOrRegex": ignored,
+        "redactionsApplied": hits,
+        "redactedText": redacted,
+    }
+
+
+# ----------------------------------------------------------------------
+# Watch & Trigger Automation Engine
+# ----------------------------------------------------------------------
+
+
+@mcp.tool(
+    description="List all configured Signal watch/trigger rules (matchers and actions)."
+)
+def list_watch_rules() -> list[dict[str, Any]]:
+    """Return all saved watch rules from ~/.roshi-signal-mcp/watch_rules.json."""
+    return watcher.list_rules()
+
+
+@mcp.tool(
+    description=(
+        "Create a Signal watch/trigger rule (e.g. 'when I get a message from X or containing Y, "
+        "reply / export / launch an Antigravity task / run a CLI command like Codex'). "
+        "Refuses rules targeting ignored conversations or senders."
+    )
+)
+def add_watch_rule(
+    name: str,
+    actions: list[dict[str, Any]],
+    conversation: str | None = None,
+    sender: str | None = None,
+    contains: str | None = None,
+    regex: str | None = None,
+    has_media: bool = False,
+    include_outgoing: bool = False,
+    cooldown_seconds: int = 0,
+    enabled: bool = True,
+) -> dict[str, Any]:
+    """Add a new Signal watch rule.
+
+    Args:
+        name: Human-readable rule name.
+        actions: List of action objects. Supported types:
+            - {"type": "reply", "message": "Got it, {sender}!", "attachments": []}
+            - {"type": "export", "outputDir": "...", "mediaOnly": false}
+            - {"type": "antigravity_task", "title": "...", "prompt": "...", "model": "flash"}
+            - {"type": "command", "command": "codex exec ...", "timeoutSeconds": 60}
+            Template vars available: {sender}, {conversation}, {body}, {timestamp}, {attachment_paths}.
+        conversation: Optional conversation name/ID filter (omit to watch all non-ignored chats).
+        sender: Optional sender name, phone (+1...), or 'me'.
+        contains: Optional case-insensitive substring filter.
+        regex: Optional regex filter.
+        has_media: Only trigger if the message has attachments (default False).
+        include_outgoing: Allow matching your own sent messages (default False to prevent loops).
+        cooldown_seconds: Minimum seconds between triggers for this rule (default 0).
+        enabled: Whether the rule is active immediately (default True).
+    """
+    return watcher.add_rule(
+        name=name,
+        actions=actions,
+        conversation=conversation,
+        sender=sender,
+        contains=contains,
+        regex=regex,
+        has_media=has_media,
+        include_outgoing=include_outgoing,
+        cooldown_seconds=cooldown_seconds,
+        enabled=enabled,
+    )
+
+
+@mcp.tool(description="Enable or disable an existing Signal watch rule by ID or name.")
+def toggle_watch_rule(rule_id: str, enabled: bool) -> dict[str, Any]:
+    """Toggle a watch rule on or off."""
+    return watcher.set_rule_enabled(rule_id, enabled)
+
+
+@mcp.tool(description="Delete a Signal watch rule by ID or name.")
+def delete_watch_rule(rule_id: str) -> dict[str, Any]:
+    """Delete a watch rule."""
+    return watcher.delete_rule(rule_id)
+
+
+@mcp.tool(
+    description=(
+        "Return ONLY brand-new (non-ignored, redacted) Signal messages received since the last "
+        "check cursor. Ideal for scheduled Antigravity automations or Codex polling."
+    )
+)
+def check_new_messages(
+    conversation: str | None = None,
+    advance_cursor: bool = True,
+    limit: int = 50,
+    include_outgoing: bool = False,
+) -> dict[str, Any]:
+    """Fetch messages strictly newer than the persisted watch cursor."""
+    return watcher.check_new_messages(
+        conversation=conversation,
+        advance_cursor=advance_cursor,
+        limit=limit,
+        include_outgoing=include_outgoing,
+    )
+
+
+@mcp.tool(
+    description=(
+        "Evaluate all enabled Signal watch rules once against newly arrived messages since the cursor. "
+        "Use dry_run=True to preview matches and actions without executing them."
+    )
+)
+def run_watch_rules_once(dry_run: bool = False, limit: int = 100) -> dict[str, Any]:
+    """Run one evaluation pass of all enabled watch rules."""
+    return watcher.run_once(dry_run=dry_run, limit=limit)
+
+
+@mcp.tool(
+    description=(
+        "Start, stop, inspect, or reset the live background Signal watcher inside the MCP server."
+    )
+)
+def manage_signal_watcher(
+    action: str = "status",
+    poll_interval_seconds: float = 3.0,
+    since: str | None = None,
+) -> dict[str, Any]:
+    """Control the live background Signal watcher.
+
+    Args:
+        action: 'status', 'start', 'stop', or 'reset_cursor'.
+        poll_interval_seconds: Poll interval for 'start' (min 1.0s, default 3.0s).
+        since: For 'reset_cursor', ISO date/relative duration ('10m') or omit to set cursor to now.
+    """
+    act = action.strip().lower()
+    if act == "status":
+        return watcher.get_status()
+    if act == "start":
+        return watcher.start_background(poll_interval=poll_interval_seconds)
+    if act == "stop":
+        return watcher.stop_background()
+    if act == "reset_cursor":
+        return watcher.reset_cursor(since=since)
+    raise ValueError("Invalid action. Use 'status', 'start', 'stop', or 'reset_cursor'.")
+
+
+# ----------------------------------------------------------------------
+# Sending & Device Linking (signal-cli)
+# ----------------------------------------------------------------------
 
 
 @mcp.tool(
@@ -217,7 +581,7 @@ def sync_signal_account(account: str | None = None, receive_timeout: int = 3) ->
     description=(
         "Send a Signal text message and/or file attachments to a person or group via linked signal-cli. "
         "Recipient can be a conversation name (e.g. 'Family Chat'), an E.164 phone number (+1...), "
-        "a UUID, or a base64 Signal group ID."
+        "a UUID, or a base64 Signal group ID. Blocked if recipient is on the privacy ignore list."
     )
 )
 def send_signal_message(
@@ -234,7 +598,7 @@ def send_signal_message(
     Args:
         recipient: Conversation name, E.164 phone number (+1...), UUID, or base64 group ID.
         message: Message text body.
-        attachments: Optional list of local Windows file paths to attach.
+        attachments: Optional list of local file paths to attach.
         account: Optional sender phone number (defaults to first linked signal-cli account).
         quote_timestamp: Optional timestampMs of a message to reply to.
         quote_author: Optional author E.164/UUID when replying with quote_timestamp.

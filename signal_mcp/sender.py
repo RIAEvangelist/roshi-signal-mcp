@@ -75,6 +75,7 @@ class SignalSender:
 
     def __init__(self, desktop_db: SignalDesktopDB | None = None):
         self.desktop_db = desktop_db or SignalDesktopDB()
+        self.policy = self.desktop_db.policy
         self.wsl_distro = os.environ.get("SIGNAL_CLI_WSL_DISTRO", "Ubuntu")
         self._active_link: _LinkSession | None = None
 
@@ -375,7 +376,29 @@ class SignalSender:
             raise ValueError("Provide at least a message body or one attachment file.")
 
         acct = self._require_account(account)
+        if self.policy.block_send_to_ignored:
+            if self.policy.is_conversation_ignored(
+                {"id": recipient, "displayName": recipient, "name": recipient, "e164": recipient, "groupId": recipient}
+            ) or self.policy.is_sender_ignored([recipient]):
+                raise PermissionError(
+                    f"Sending to '{recipient}' is blocked by the privacy ignore list."
+                )
+
         kind, target_id, label = self._resolve_target(recipient, acct)
+        if self.policy.block_send_to_ignored:
+            if self.policy.is_conversation_ignored(
+                {
+                    "id": target_id,
+                    "displayName": label,
+                    "name": label,
+                    "e164": target_id if kind == "direct" else None,
+                    "groupId": target_id if kind == "group" else None,
+                    "type": "group" if kind == "group" else "private",
+                }
+            ):
+                raise PermissionError(
+                    f"Sending to '{label}' is blocked by the privacy ignore list."
+                )
         backend_kind, _ = self._detect_backend()
 
         resolved_attachments: list[str] = []

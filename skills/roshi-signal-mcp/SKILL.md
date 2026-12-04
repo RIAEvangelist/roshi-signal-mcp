@@ -1,38 +1,54 @@
 ---
 name: roshi-signal-mcp
-description: Read, search, and export Signal Desktop conversations and decrypted media attachments (images, PDFs, videos, docs), and optionally pair signal-cli via QR code to send messages and files. Use when the user asks to export Signal chats or media, search Signal history, extract specific receipts/attachments from Signal, or send a Signal message.
+description: Read, search, and export Signal Desktop conversations and decrypted media attachments (images, PDFs, videos, docs), enforce strict ignore lists and text redaction policies, watch incoming Signal messages with automated trigger rules, resume interrupted exports, and optionally send Signal messages via signal-cli. Use when the user asks to search, read, export, resume, watch, redact, ignore, or send Signal messages.
 ---
 
 # Roshi's Signal MCP
 
-This plugin connects Antigravity to your local **Signal Desktop** database (read-only, live while Signal Desktop is running) and optionally to **`signal-cli`** for sending messages and attachments.
+Connects Antigravity (and any MCP client such as Codex or Claude Desktop) to your local **Signal Desktop** database (read-only, live while Signal Desktop is running), with strict privacy controls, automated watch/trigger rules, resumable exports, and optional **`signal-cli`** sending.
 
-## Reading & Exporting Chats + Media
+## 1. Searching & Reading Messages (Fast — No Full Export Needed)
 
-1. **Find a chat**: Call `list_conversations(search=...)` to find the exact conversation name, message count, and how many attachments are downloaded locally vs. total.
-2. **Read or search messages**:
-   - Use `get_messages(conversation, limit=..., since=..., has_media=...)` for a specific chat.
-   - Use `search_messages(query, conversation=...)` to search across all chats or one chat.
-3. **Export chat + decrypted media**:
-   - Call `export_conversation(conversation, output_dir=..., since=..., media_only=..., skip_existing=True)`.
-   - Default output folder is `~/SignalExports/<chat-name>` (override via `output_dir` or `SIGNAL_EXPORT_DIR`).
-   - Outputs `media/` (decrypted files with chronological filenames and original timestamps), `messages.json`, `chat.md`, a searchable `index.html` gallery, and `manifest.json`.
-   - Re-running with `skip_existing=True` only exports newly arrived media.
-   - If `unavailableNotDownloaded > 0`, tell the user those attachments are not cached on disk in Signal Desktop yet (scrolling up to them in Signal Desktop triggers download).
-4. **Inspect a single attachment**:
-   - Call `extract_attachment(message_id, attachment_index=0)` to decrypt one image/PDF to a temporary file path, then inspect it with `read_file`.
+- **List chats**: `list_conversations(search=..., conv_type=..., limit=...)`
+- **Search directly in SQLite**: `search_messages(query, conversation=..., since=..., until=..., sender=..., has_media=..., regex=..., context_messages=2, offset=0, limit=50)`
+  - Prefer `search_messages` over exporting an entire chat when the user wants to find specific messages, receipts, keywords, or threads.
+  - Set `context_messages=2` to include ±2 surrounding messages around each hit (useful when a receipt photo and its text caption are sent in adjacent messages).
+- **Read by date range**: `get_messages(conversation, since="2026-06-01", until="2026-06-30", has_media=..., limit=...)`
+  - Date-only `until` values (`YYYY-MM-DD`) are inclusive of the entire day (`23:59:59.999` local time).
+- **Inspect a single attachment**: `extract_attachment(message_id, attachment_index=0)` decrypts one image/PDF to a temporary file path so it can be inspected directly.
 
-## Sending Messages & Attachments (`signal-cli`)
+## 2. Exporting & Resuming Interrupted/Incomplete Exports
 
-1. **Check status first**: Call `signal_send_status()`.
-2. **If `installed` is `false`**: Guide the user to install `signal-cli`:
-   - **Windows**: Run `setup.ps1 -InstallSignalCli` in the plugin folder (installs native `signal-cli` in WSL2 Ubuntu, no Java required).
-   - **macOS**: `brew install signal-cli`
-   - **Linux**: Install the official `signal-cli-*-Linux-native.tar.gz` release into `~/.local/bin/signal-cli`.
-3. **If `readyToSend` is `false` (not linked yet)**:
-   - Call `link_signal_device(open_browser=True)` to open a crisp QR code page in the user's browser (stays active for 3 minutes).
-   - Ask the user to scan it in **Signal (Phone) -> Settings -> Linked Devices -> Link New Device**.
-   - Once scanned, call `signal_send_status()` to confirm the linked account, then call `sync_signal_account()` to pull groups and contacts.
-4. **Sending**:
-   - Always preview/confirm recipient, text, and attachments with the user before sending (use `dry_run=True` when unsure about target resolution).
-   - Call `send_signal_message(recipient, message, attachments=[...])`. `recipient` accepts a Signal Desktop conversation name, E.164 phone (`+1...`), UUID, or base64 group ID.
+- **Export a chat + decrypted media**: `export_conversation(conversation, output_dir=..., since=..., until=..., media_only=..., skip_existing=True)`
+  - Default output folder is `~/SignalExports/<chat-name>`.
+  - Writes media atomically (`.part` -> final file) with chronological filenames and original timestamps, plus `messages.json`, `chat.md`, searchable `index.html`, and `manifest.json`.
+- **Resume / repair / backfill**: `resume_export(output_dir, expand_until_to_now=False)`
+  - Automatically reads `<output_dir>/manifest.json`, cleans leftover `.part` files from any interrupted run, restores deleted/corrupt media files, backfills attachments that Signal Desktop downloaded since the previous export, and picks up newly arrived messages.
+
+## 3. Privacy Policy: Strict Ignore List & Text Redaction
+
+Stored privately per-user at `~/.roshi-signal-mcp/privacy_policy.json`:
+- **Inspect policy**: `get_privacy_policy()`
+- **Strict Ignore List**: `manage_ignore_list(action="add"|"remove"|"set_block_send", category="conversations"|"senders"|"keywords"|"regexes", value=...)`
+  - Enforced across ALL reads, searches, exports, attachment extractions, watch rules, and (by default) sending.
+- **Text & Metadata Redaction**: `manage_redaction_rules(action=..., ...)` + `test_redaction(sample_text)`
+  - Presets: `ssn`, `credit_card` (Luhn-validated), `email`, `phone`, `secrets`, `bank_account`, `ipv4`.
+  - Custom literal terms (`add_term`) and regex patterns (`add_regex`) with custom labels (e.g. `[REDACTED:CLIENT]`).
+  - Redaction applies to text, quotes, captions, sender/chat names, exported transcripts, and exported media filenames. Binary images/PDFs are not OCR-redacted (use `set_block_media_on_redacted` or the ignore list if binary media must also be excluded).
+- **Lock mode (CLI-only unlock)**: Users can lock their policy via `.\signal-cli-tool.ps1 policy lock`. While locked, MCP tools can still add protections but cannot remove ignore entries or weaken redaction rules.
+
+## 4. Watching Signal & Triggering Automations
+
+Stored privately at `~/.roshi-signal-mcp/watch_rules.json` and `watch_state.json`:
+- **Manage rules**: `add_watch_rule`, `list_watch_rules`, `toggle_watch_rule`, `delete_watch_rule`.
+  - Matchers: `conversation`, `sender`, `contains`, `regex`, `has_media`, `include_outgoing` (default `False` to prevent reply loops), `cooldown_seconds`.
+  - Actions: `reply` (auto-reply on Signal), `export` (incremental media export), `antigravity_task` (spawn an Antigravity conversation via `ConversationService`), `command` (run any CLI script such as `codex exec`).
+  - All template variables (`{sender}`, `{conversation}`, `{body}`, `{attachment_paths}`) and `SIGNAL_*` env vars are automatically redacted first, and ignored chats/senders/messages never trigger rules.
+- **Run modes**:
+  - `check_new_messages()` / `run_watch_rules_once(dry_run=...)`: cursor-based one-shot check (ideal for `/schedule` or cron).
+  - `manage_signal_watcher(action="start"|"stop"|"status"|"reset_cursor", poll_interval_seconds=3.0)`: live background polling watcher.
+
+## 5. Sending Messages (`signal-cli`)
+
+- `signal_send_status()` -> `link_signal_device(open_browser=True)` -> `sync_signal_account()` -> `send_signal_message(recipient, message, attachments=[...], dry_run=...)`.
+- Always confirm recipient, message text, and attachments with the user before sending (`dry_run=False`).

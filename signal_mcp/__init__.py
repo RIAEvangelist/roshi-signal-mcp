@@ -1,3 +1,3 @@
-"""Signal Desktop Exporter & MCP Server."""
+"""Roshi's Signal MCP — Signal Desktop Exporter, Privacy Policy, Watch Engine & MCP Server."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
