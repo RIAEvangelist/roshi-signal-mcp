@@ -162,10 +162,10 @@ codex plugin install roshi-signal-mcp@roshi-signal-mcp-marketplace</code></pre>
                 <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
               </div>
               <div class="code-card">
-                <div class="code-bar"><span>~/.codex/config.toml (zero-clone via uvx)</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <div class="code-bar"><span>~/.codex/config.toml (PyPI via uvx)</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
                 <pre><code>[mcp_servers.roshi-signal-mcp]
 command = "uvx"
-args = ["--from", "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git", "roshi-signal-mcp"]</code></pre>
+args = ["roshi-signal-mcp"]</code></pre>
                 <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
               </div>
               <p class="panel-note">Watch rules can also trigger <code>codex exec "..."</code> automatically on matching Signal messages.</p>
@@ -183,16 +183,12 @@ args = ["--from", "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git", "
                 <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
               </div>
               <div class="code-card">
-                <div class="code-bar"><span>claude_desktop_config.json (zero-clone via uvx)</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <div class="code-bar"><span>claude_desktop_config.json (PyPI via uvx)</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
                 <pre><code>{
   "mcpServers": {
     "roshi-signal-mcp": {
       "command": "uvx",
-      "args": [
-        "--from",
-        "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git",
-        "roshi-signal-mcp"
-      ]
+      "args": ["roshi-signal-mcp"]
     }
   }
 }</code></pre>
@@ -206,16 +202,12 @@ args = ["--from", "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git", "
               <h3>Cursor, Windsurf, Cline, Zed &amp; Gemini CLI</h3>
               <p>Use the zero-clone <code>uvx</code> MCP entry (or point <code>python</code> at local <code>bootstrap_mcp.py</code>):</p>
               <div class="code-card">
-                <div class="code-bar"><span>mcp.json</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <div class="code-bar"><span>mcp.json (PyPI via uvx)</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
                 <pre><code>{
   "mcpServers": {
     "roshi-signal-mcp": {
       "command": "uvx",
-      "args": [
-        "--from",
-        "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git",
-        "roshi-signal-mcp"
-      ]
+      "args": ["roshi-signal-mcp"]
     }
   }
 }</code></pre>

@@ -3,8 +3,6 @@
     "roshi-signal-mcp": {
       "command": "uvx",
       "args": [
-        "--from",
-        "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git",
         "roshi-signal-mcp"
       ],
       "env": {

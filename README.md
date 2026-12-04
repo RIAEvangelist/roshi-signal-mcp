@@ -14,6 +14,8 @@
   &nbsp;&middot;&nbsp;
   <a href="https://github.com/RIAEvangelist/roshi-signal-mcp"><strong>GitHub repository</strong></a>
   &nbsp;&middot;&nbsp;
+  <a href="https://pypi.org/project/roshi-signal-mcp/"><strong>PyPI package</strong></a>
+  &nbsp;&middot;&nbsp;
   <a href="https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp"><strong>Glama directory</strong></a>
 </p>
 
@@ -41,7 +43,7 @@
   <a href="#verification">Verification</a>
 </p>
 
-[![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-3A76F0)](#mcp-tool-surface)
+[![PyPI](https://img.shields.io/pypi/v/roshi-signal-mcp?color=3A76F0&logo=pypi&logoColor=white)](https://pypi.org/project/roshi-signal-mcp/)
 [![Python 3.10+](https://img.shields.io/badge/python-%3E%3D3.10-12d9c4?logo=python&logoColor=white)](#install-in-seconds)
 [![MCP 2.x](https://img.shields.io/badge/MCP-2.x%20stdio-12d9c4)](#works-with-every-major-ai)
 [![Antigravity Plugin](https://img.shields.io/badge/Antigravity-plugin-12d9c4)](#install-in-seconds)
@@ -83,7 +85,7 @@ Because **Roshi's Signal MCP** speaks the open **Model Context Protocol (MCP 2.x
 | **Google Antigravity** (App, CLI, IDE) | Native Plugin (MCP + Skill + Rules) | `agy plugin install RIAEvangelist/roshi-signal-mcp` |
 | **Claude Code** | Native Plugin Marketplace (`.claude-plugin/`) | `/plugin marketplace add RIAEvangelist/roshi-signal-mcp` then `/plugin install roshi-signal-mcp` |
 | **OpenAI Codex** (CLI & App) | Native Plugin (`.codex-plugin/`) or MCP stdio | `codex plugin marketplace add RIAEvangelist/roshi-signal-mcp --sparse .agents/plugins` or `~/.codex/config.toml` |
-| **Claude Desktop / Cursor / Windsurf / Cline / Zed / Gemini CLI** | Standard MCP stdio server | `uvx --from git+https://github.com/RIAEvangelist/roshi-signal-mcp.git roshi-signal-mcp` or `python bootstrap_mcp.py` |
+| **Claude Desktop / Cursor / Windsurf / Cline / Zed / Gemini CLI** | Standard MCP stdio server | `uvx roshi-signal-mcp` or `pip install roshi-signal-mcp` |
 | **Standalone CLI (No AI required)** | PowerShell / Python CLI | `.\signal-cli-tool.ps1 <cmd>` or `python -m signal_mcp.cli <cmd>` |
 
 ### Copy-paste MCP & plugin installs
@@ -96,8 +98,8 @@ Because **Roshi's Signal MCP** speaks the open **Model Context Protocol (MCP 2.x
 /plugin marketplace add RIAEvangelist/roshi-signal-mcp
 /plugin install roshi-signal-mcp
 
-# Or register the MCP server directly via uvx (no git clone needed)
-claude mcp add roshi-signal-mcp -- uvx --from git+https://github.com/RIAEvangelist/roshi-signal-mcp.git roshi-signal-mcp
+# Or register the MCP server directly via uvx (PyPI, zero clone)
+claude mcp add roshi-signal-mcp -- uvx roshi-signal-mcp
 ```
 
 </details>
@@ -116,7 +118,7 @@ Or add directly to `~/.codex/config.toml`:
 ```toml
 [mcp_servers.roshi-signal-mcp]
 command = "uvx"
-args = ["--from", "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git", "roshi-signal-mcp"]
+args = ["roshi-signal-mcp"]
 ```
 
 </details>
@@ -124,18 +126,14 @@ args = ["--from", "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git", "
 <details>
 <summary><strong>Claude Desktop / Cursor / Windsurf / Gemini CLI</strong> (JSON MCP config)</summary>
 
-Zero-clone (`uvx`):
+Zero-clone via PyPI (`uvx`):
 
 ```json
 {
   "mcpServers": {
     "roshi-signal-mcp": {
       "command": "uvx",
-      "args": [
-        "--from",
-        "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git",
-        "roshi-signal-mcp"
-      ]
+      "args": ["roshi-signal-mcp"]
     }
   }
 }
