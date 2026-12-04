@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "signal-desktop-mcp"
+version = "0.1.0"
+description = "Antigravity plugin, MCP server, and CLI for reading/exporting Signal Desktop chats & decrypted media and sending messages via signal-cli"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "sqlcipher3>=0.6.0",
+    "cryptography>=42.0.0",
+    "mcp>=2.0.0",
+    "qrcode[pil]>=7.4.0",
+]
+
+[project.scripts]
+signal-desktop-mcp = "signal_mcp.server:main"
+signal-desktop-export = "signal_mcp.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["signal_mcp*"]

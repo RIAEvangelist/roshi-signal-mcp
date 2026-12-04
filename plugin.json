@@ -1,0 +1,12 @@
+{
+  "name": "signal-desktop",
+  "displayName": "Signal Desktop",
+  "version": "0.1.0",
+  "description": "Read, search, and export Signal Desktop chats and decrypted media attachments live, and optionally send Signal messages and files via signal-cli.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "List my Signal Desktop chats and show which ones have media",
+    "Export a Signal chat with all decrypted photos and PDFs since last month",
+    "Set up Signal QR linking so I can send messages from Antigravity"
+  ]
+}

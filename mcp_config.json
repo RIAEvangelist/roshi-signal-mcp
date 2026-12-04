@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "signal-desktop": {
+      "command": "python",
+      "args": [
+        "bootstrap_mcp.py"
+      ]
+    }
+  }
+}
