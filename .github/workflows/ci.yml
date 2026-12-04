@@ -45,7 +45,7 @@ jobs:
           test -f site/styles.css
           test -f site/app.js
           test -f site/.nojekyll
-          test -f site/assets/logo.svg
+          test -f site/assets/logo.png
           test -f site/assets/roshi-signal-mcp-header.png
           if find site -type l -print -quit | grep -q .; then
             echo "The site artifact must not contain symbolic links." >&2

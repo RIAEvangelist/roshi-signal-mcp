@@ -39,7 +39,7 @@ jobs:
             site/styles.css \
             site/app.js \
             site/.nojekyll \
-            site/assets/logo.svg \
+            site/assets/logo.png \
             site/assets/roshi-signal-mcp-header.png
           do
             test -f "$REQUIRED_PATH"

@@ -3,7 +3,7 @@
   "displayName": "Roshi's Signal MCP",
   "version": "0.2.0",
   "description": "Read, search, and export Signal Desktop chats and decrypted media live, enforce ignore lists and text redaction policies, watch incoming messages with trigger rules, and send messages via signal-cli.",
-  "logo": "assets/logo.svg",
+  "logo": "assets/logo.png",
   "suggestedPrompts": [
     "Search my Signal chats for receipts from last month with surrounding context",
     "Set up an ignore list and SSN/email redaction rules before exporting a chat",
