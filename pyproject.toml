@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "signal-desktop-mcp"
+name = "roshi-signal-mcp"
 version = "0.1.0"
-description = "Antigravity plugin, MCP server, and CLI for reading/exporting Signal Desktop chats & decrypted media and sending messages via signal-cli"
+description = "Roshi's Signal MCP — Antigravity plugin, MCP server, and CLI for reading/exporting Signal Desktop chats & decrypted media and sending messages via signal-cli"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
@@ -17,8 +17,8 @@ dependencies = [
 ]
 
 [project.scripts]
-signal-desktop-mcp = "signal_mcp.server:main"
-signal-desktop-export = "signal_mcp.cli:main"
+roshi-signal-mcp = "signal_mcp.server:main"
+roshi-signal-export = "signal_mcp.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["signal_mcp*"]

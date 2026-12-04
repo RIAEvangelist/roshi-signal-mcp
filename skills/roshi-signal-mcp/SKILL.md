@@ -1,9 +1,9 @@
 ---
-name: signal-desktop
+name: roshi-signal-mcp
 description: Read, search, and export Signal Desktop conversations and decrypted media attachments (images, PDFs, videos, docs), and optionally pair signal-cli via QR code to send messages and files. Use when the user asks to export Signal chats or media, search Signal history, extract specific receipts/attachments from Signal, or send a Signal message.
 ---
 
-# Signal Desktop Plugin
+# Roshi's Signal MCP
 
 This plugin connects Antigravity to your local **Signal Desktop** database (read-only, live while Signal Desktop is running) and optionally to **`signal-cli`** for sending messages and attachments.
 
@@ -26,7 +26,7 @@ This plugin connects Antigravity to your local **Signal Desktop** database (read
 
 1. **Check status first**: Call `signal_send_status()`.
 2. **If `installed` is `false`**: Guide the user to install `signal-cli`:
-   - **Windows**: Run `setup.ps1` in the plugin folder (installs native `signal-cli` in WSL2 Ubuntu, no Java required).
+   - **Windows**: Run `setup.ps1 -InstallSignalCli` in the plugin folder (installs native `signal-cli` in WSL2 Ubuntu, no Java required).
    - **macOS**: `brew install signal-cli`
    - **Linux**: Install the official `signal-cli-*-Linux-native.tar.gz` release into `~/.local/bin/signal-cli`.
 3. **If `readyToSend` is `false` (not linked yet)**:

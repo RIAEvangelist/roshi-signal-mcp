@@ -190,7 +190,7 @@ class SignalSender:
 
     def start_linking(
         self,
-        device_name: str = "Antigravity-Signal-MCP",
+        device_name: str = "Roshi-Signal-MCP",
         qr_output_path: str | Path | None = None,
         open_browser: bool = False,
     ) -> dict[str, Any]:

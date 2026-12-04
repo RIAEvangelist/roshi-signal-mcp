@@ -4,7 +4,7 @@ param(
 )
 
 $LocalPy = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
-$CachePy = Join-Path $env:USERPROFILE ".cache\signal-desktop-mcp\venv\Scripts\python.exe"
+$CachePy = Join-Path $env:USERPROFILE ".cache\roshi-signal-mcp\venv\Scripts\python.exe"
 
 if (Test-Path $LocalPy) {
     $Python = $LocalPy

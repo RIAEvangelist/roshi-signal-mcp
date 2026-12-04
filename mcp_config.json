@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "signal-desktop": {
+    "roshi-signal-mcp": {
       "command": "python",
       "args": [
         "bootstrap_mcp.py"

@@ -1,4 +1,4 @@
-# Signal Desktop Plugin & Exporter (`signal-desktop`)
+# Roshi's Signal MCP (`roshi-signal-mcp`)
 
 An **Antigravity plugin**, **MCP server**, and **standalone CLI** for reading, searching, and exporting **Signal Desktop** chats and decrypted media attachments live — plus optional message & file sending via `signal-cli`.
 
@@ -27,31 +27,31 @@ An **Antigravity plugin**, **MCP server**, and **standalone CLI** for reading, s
 
 ### Option A: One-command Windows installer
 ```powershell
-git clone <your-repo-url> signal-desktop
-cd signal-desktop
+git clone <your-repo-url> roshi-signal-mcp
+cd roshi-signal-mcp
 .\setup.ps1 -InstallPlugin -InstallSignalCli
 ```
 *(Omit `-InstallSignalCli` if you only want read/export and don't need sending.)*
 
 ### Option B: Manual / Cross-Platform Plugin Install
-Copy this folder into `~/.gemini/config/plugins/signal-desktop/`:
-- **Windows**: `%USERPROFILE%\.gemini\config\plugins\signal-desktop`
-- **macOS / Linux**: `~/.gemini/config/plugins/signal-desktop`
+Copy this folder into `~/.gemini/config/plugins/roshi-signal-mcp/`:
+- **Windows**: `%USERPROFILE%\.gemini\config\plugins\roshi-signal-mcp`
+- **macOS / Linux**: `~/.gemini/config/plugins/roshi-signal-mcp`
 
-On first launch, `bootstrap_mcp.py` automatically creates a dedicated Python virtual environment at `~/.cache/signal-desktop-mcp/venv` and installs `sqlcipher3`, `cryptography`, `mcp`, and `qrcode[pil]`.
+On first launch, `bootstrap_mcp.py` automatically creates a dedicated Python virtual environment at `~/.cache/roshi-signal-mcp/venv` and installs `sqlcipher3`, `cryptography`, `mcp`, and `qrcode[pil]`.
 
 ---
 
 ## Use with Other MCP Clients (Claude Desktop, Cursor, etc.)
 
-Add to your MCP config file (replace `/path/to/signal-desktop` with your clone path):
+Add to your MCP config file (replace `/path/to/roshi-signal-mcp` with your clone path):
 
 ```json
 {
   "mcpServers": {
-    "signal-desktop": {
+    "roshi-signal-mcp": {
       "command": "python",
-      "args": ["/path/to/signal-desktop/bootstrap_mcp.py"]
+      "args": ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]
     }
   }
 }

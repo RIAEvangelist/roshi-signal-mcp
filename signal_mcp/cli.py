@@ -14,7 +14,7 @@ from .sender import SignalSender
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="signal-mcp-cli",
+        prog="roshi-signal-mcp",
         description="Export Signal Desktop chats & decrypted media, search messages, and send via signal-cli.",
     )
     parser.add_argument("--signal-dir", default=None, help="Override Signal Desktop data directory")
@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("send-status", help="Check signal-cli linking/sending status")
 
     p_link = sub.add_parser("link", help="Link signal-cli as a Signal device (generates QR PNG + HTML)")
-    p_link.add_argument("--name", default="Antigravity-Signal-MCP")
+    p_link.add_argument("--name", default="Roshi-Signal-MCP")
     p_link.add_argument("--qr-out", default=None)
     p_link.add_argument("--open", action="store_true", help="Open the generated QR HTML page in your browser")
     p_link.add_argument("--wait", action="store_true", help="Wait for scan to finish before exiting")

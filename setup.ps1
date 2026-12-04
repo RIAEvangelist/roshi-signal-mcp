@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-  Setup helper for the Signal Desktop Antigravity Plugin & CLI (Windows).
+  Setup helper for Roshi's Signal MCP Antigravity Plugin & CLI (Windows).
 .PARAMETER InstallPlugin
-  Copy this plugin into ~/.gemini/config/plugins/signal-desktop for Antigravity auto-discovery.
+  Copy this plugin into ~/.gemini/config/plugins/roshi-signal-mcp for Antigravity auto-discovery.
 .PARAMETER InstallSignalCli
   Download and install the latest native Linux signal-cli binary into WSL2 Ubuntu (~/.local/bin/signal-cli)
   to enable sending messages without needing Java on Windows.
@@ -23,8 +23,8 @@ $py = Get-Command python -ErrorAction Stop
 Write-Host "    Found: $($py.Source)"
 
 if ($InstallPlugin) {
-    $Target = Join-Path $env:USERPROFILE ".gemini\config\plugins\signal-desktop"
-    Write-Host "==> Installing Antigravity plugin to $Target ..." -ForegroundColor Cyan
+    $Target = Join-Path $env:USERPROFILE ".gemini\config\plugins\roshi-signal-mcp"
+    Write-Host "==> Installing Roshi's Signal MCP plugin to $Target ..." -ForegroundColor Cyan
     New-Item -ItemType Directory -Force -Path $Target | Out-Null
     $Items = @(
         "plugin.json",
@@ -47,14 +47,13 @@ if ($InstallPlugin) {
         if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
         Copy-Item -Recurse -Force $src $dst
     }
-    # Clean any __pycache__ inside installed plugin
     Get-ChildItem -Path $Target -Recurse -Directory -Filter "__pycache__" -ErrorAction SilentlyContinue |
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     Write-Host "    Plugin installed!" -ForegroundColor Green
 }
 
 Write-Host "==> Pre-warming Python environment (sqlcipher3, cryptography, mcp, qrcode)..." -ForegroundColor Cyan
-$VenvDir = Join-Path $env:USERPROFILE ".cache\signal-desktop-mcp\venv"
+$VenvDir = Join-Path $env:USERPROFILE ".cache\roshi-signal-mcp\venv"
 if (-not (Test-Path (Join-Path $VenvDir "Scripts\python.exe"))) {
     python -m venv $VenvDir
 }
@@ -65,7 +64,7 @@ Write-Host "    Python environment ready at $VenvDir" -ForegroundColor Green
 
 if ($InstallSignalCli) {
     Write-Host "==> Installing latest native signal-cli in WSL ($WslDistro)..." -ForegroundColor Cyan
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/AsamK/signal-cli/releases/latest" -Headers @{"User-Agent"="signal-desktop-mcp"}
+    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/AsamK/signal-cli/releases/latest" -Headers @{"User-Agent"="roshi-signal-mcp"}
     $asset = $release.assets | Where-Object { $_.name -like "*-Linux-native.tar.gz" } | Select-Object -First 1
     if (-not $asset) {
         throw "Could not find a Linux-native tarball in signal-cli release $($release.tag_name)"

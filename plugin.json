@@ -1,6 +1,6 @@
 {
-  "name": "signal-desktop",
-  "displayName": "Signal Desktop",
+  "name": "roshi-signal-mcp",
+  "displayName": "Roshi's Signal MCP",
   "version": "0.1.0",
   "description": "Read, search, and export Signal Desktop chats and decrypted media attachments live, and optionally send Signal messages and files via signal-cli.",
   "logo": "assets/logo.svg",

@@ -14,7 +14,7 @@ db = SignalDesktopDB()
 sender = SignalSender(desktop_db=db)
 
 mcp = MCPServer(
-    name="signal-mcp",
+    name="roshi-signal-mcp",
     instructions=(
         "Read, search, and export Signal Desktop conversations and decrypted media attachments "
         "(live, read-only), and optionally send Signal messages/media via linked signal-cli."
@@ -185,7 +185,7 @@ def signal_send_status() -> dict[str, Any]:
     )
 )
 def link_signal_device(
-    device_name: str = "Antigravity-Signal-MCP",
+    device_name: str = "Roshi-Signal-MCP",
     qr_output_path: str | None = None,
     open_browser: bool = False,
 ) -> dict[str, Any]:

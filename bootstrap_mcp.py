@@ -1,4 +1,4 @@
-"""Zero-config stdlib bootstrapper for the Signal Desktop MCP server.
+"""Zero-config stdlib bootstrapper for Roshi's Signal MCP server.
 
 Ensures a dedicated virtual environment with required Python packages exists,
 logging any one-time setup output to stderr so stdout remains clean MCP JSON-RPC.
@@ -33,12 +33,12 @@ def _find_or_create_venv() -> Path:
     if _venv_python(local_venv).exists():
         return _venv_python(local_venv)
 
-    cache_root = Path(os.environ.get("SIGNAL_MCP_VENV_DIR") or (Path.home() / ".cache" / "signal-desktop-mcp" / "venv"))
+    cache_root = Path(os.environ.get("SIGNAL_MCP_VENV_DIR") or (Path.home() / ".cache" / "roshi-signal-mcp" / "venv"))
     py = _venv_python(cache_root)
     marker = cache_root / ".deps_ready_v1"
 
     if not py.exists() or not marker.exists():
-        sys.stderr.write(f"[signal-desktop] Initializing Python environment at {cache_root}...\n")
+        sys.stderr.write(f"[roshi-signal-mcp] Initializing Python environment at {cache_root}...\n")
         sys.stderr.flush()
         cache_root.parent.mkdir(parents=True, exist_ok=True)
         if not py.exists():
@@ -50,7 +50,7 @@ def _find_or_create_venv() -> Path:
             check=True,
         )
         marker.write_text("ok\n", encoding="utf-8")
-        sys.stderr.write("[signal-desktop] Environment ready.\n")
+        sys.stderr.write("[roshi-signal-mcp] Environment ready.\n")
         sys.stderr.flush()
 
     return py
