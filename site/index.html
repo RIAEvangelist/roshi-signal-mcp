@@ -8,20 +8,22 @@
   <meta name="description" content="Roshi's Signal MCP — Read, search, export, redact, watch, and send Signal Desktop messages from Antigravity, Codex, Claude, Cursor, or any MCP client.">
   <meta name="robots" content="index, follow">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <link rel="canonical" href="https://riaevangelist.github.io/roshi-signal-mcp/">
   <link rel="icon" type="image/png" href="assets/logo.png">
   <link rel="stylesheet" href="styles.css">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Roshi's Signal MCP">
   <meta property="og:title" content="Roshi's Signal MCP — Local Signal Export, Privacy Redaction &amp; Watch Automation">
   <meta property="og:description" content="One-command Antigravity plugin and cross-client MCP 2.x server for Signal Desktop 7.x/8.x: direct search, resumable media exports, strict ignore lists, text redaction, watch triggers, and optional sending.">
-  <meta property="og:image" content="assets/roshi-signal-mcp-header.png">
+  <meta property="og:url" content="https://riaevangelist.github.io/roshi-signal-mcp/">
+  <meta property="og:image" content="https://riaevangelist.github.io/roshi-signal-mcp/assets/roshi-signal-mcp-header.png">
   <meta property="og:image:width" content="1376">
   <meta property="og:image:height" content="768">
   <meta property="og:image:alt" content="Roshi's Signal MCP — Zen Buddhist Roshi meditating with glowing Signal emblem in cosmic mudra">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Roshi's Signal MCP">
   <meta name="twitter:description" content="Read, search, export, redact, watch, and send Signal Desktop messages from Antigravity, Codex, Claude, Cursor, or any MCP client.">
-  <meta name="twitter:image" content="assets/roshi-signal-mcp-header.png">
+  <meta name="twitter:image" content="https://riaevangelist.github.io/roshi-signal-mcp/assets/roshi-signal-mcp-header.png">
   <title>Roshi's Signal MCP — Local Signal Export, Privacy Redaction &amp; Watch Automation</title>
   <script src="app.js" defer></script>
 </head>
@@ -55,6 +57,7 @@
           <li><a href="#watch">Watch &amp; Triggers</a></li>
           <li><a href="#tools">21 MCP Tools</a></li>
           <li><a href="#security">Security</a></li>
+          <li><a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></li>
         </ul>
       </nav>
     </div>
@@ -103,7 +106,7 @@
             <span>Antigravity CLI</span>
             <button type="button" class="copy-btn" data-copy-button>Copy</button>
           </div>
-          <pre><code>agy plugin install &lt;github-owner&gt;/roshi-signal-mcp</code></pre>
+          <pre><code>agy plugin install RIAEvangelist/roshi-signal-mcp</code></pre>
           <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
         </div>
       </div>
@@ -135,7 +138,7 @@
               <p>Install directly from GitHub—loads the MCP server, bundled skill, and safety rules as one unit.</p>
               <div class="code-card">
                 <div class="code-bar"><span>Shell / PowerShell</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
-                <pre><code>agy plugin install &lt;github-owner&gt;/roshi-signal-mcp</code></pre>
+                <pre><code>agy plugin install RIAEvangelist/roshi-signal-mcp</code></pre>
                 <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
               </div>
               <p class="panel-note">Manual cross-platform option: copy the folder into <code>~/.gemini/config/plugins/roshi-signal-mcp</code>.</p>
@@ -206,7 +209,7 @@ args = ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]</code></pre>
               <p>Installs the Antigravity plugin, warms the Python venv, and optionally installs the native Linux <code>signal-cli</code> binary in WSL2 Ubuntu (no Java needed on Windows):</p>
               <div class="code-card">
                 <div class="code-bar"><span>PowerShell</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
-                <pre><code>git clone https://github.com/&lt;github-owner&gt;/roshi-signal-mcp.git
+                <pre><code>git clone https://github.com/RIAEvangelist/roshi-signal-mcp.git
 cd roshi-signal-mcp
 .\setup.ps1 -InstallPlugin -InstallSignalCli</code></pre>
                 <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>

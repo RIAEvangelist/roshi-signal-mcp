@@ -1,10 +1,16 @@
-![Roshi's Signal MCP — local Signal export, privacy redaction, watch triggers, and sending](./assets/roshi-signal-mcp-header.png)
+[![Roshi's Signal MCP — local Signal export, privacy redaction, watch triggers, and sending](./assets/roshi-signal-mcp-header.png)](https://riaevangelist.github.io/roshi-signal-mcp/)
 
 # Roshi's Signal MCP
 
 <p align="center">
   <strong>Read, search, export, redact, watch, and send Signal Desktop messages from any MCP-compatible AI.</strong><br>
   Live read-only access to encrypted Signal Desktop databases and media, enforced by a lockable local privacy policy and declarative trigger engine.
+</p>
+
+<p align="center">
+  <a href="https://riaevangelist.github.io/roshi-signal-mcp/"><strong>Visit the documentation site</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://github.com/RIAEvangelist/roshi-signal-mcp"><strong>GitHub repository</strong></a>
 </p>
 
 <p align="center">
@@ -46,7 +52,7 @@
 ### Antigravity (one command)
 
 ```bash
-agy plugin install <github-owner>/roshi-signal-mcp
+agy plugin install RIAEvangelist/roshi-signal-mcp
 ```
 
 Installs the full bundle automatically—**all 21 MCP tools**, the **`roshi-signal-mcp` skill**, and the **bundled safety rules**—and bootstraps an isolated Python environment on first run via [`bootstrap_mcp.py`](./bootstrap_mcp.py).
@@ -54,7 +60,7 @@ Installs the full bundle automatically—**all 21 MCP tools**, the **`roshi-sign
 On Windows, if you cloned the repo locally (or want to also install native `signal-cli` in WSL2 for sending messages):
 
 ```powershell
-git clone https://github.com/<github-owner>/roshi-signal-mcp.git
+git clone https://github.com/RIAEvangelist/roshi-signal-mcp.git
 cd roshi-signal-mcp
 .\setup.ps1 -InstallPlugin -InstallSignalCli
 ```
@@ -69,7 +75,7 @@ Because **Roshi's Signal MCP** speaks the open **Model Context Protocol (MCP 2.x
 
 | AI Client / Environment | Integration Type | Setup |
 | --- | --- | --- |
-| **Google Antigravity** (App, CLI, IDE) | Native Plugin (MCP + Skill + Rules) | `agy plugin install <github-owner>/roshi-signal-mcp` |
+| **Google Antigravity** (App, CLI, IDE) | Native Plugin (MCP + Skill + Rules) | `agy plugin install RIAEvangelist/roshi-signal-mcp` |
 | **OpenAI Codex** (CLI & App) | Standard MCP stdio server | Add `[mcp_servers.roshi-signal-mcp]` to `~/.codex/config.toml` |
 | **Claude Desktop & Claude Code** | Standard MCP stdio server | Add to `claude_desktop_config.json` or `claude mcp add` |
 | **Cursor** | Standard MCP stdio server | Add to `.cursor/mcp.json` or `~/.cursor/mcp.json` |
