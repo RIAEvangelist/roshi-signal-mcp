@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
 
 from .desktop_db import SignalDesktopDB, strip_internal_fields
 from .exporter import export_conversation as run_export
@@ -43,10 +44,18 @@ mcp = MCPServer(
 
 
 @mcp.tool(
+    title="List Signal Conversations",
     description=(
         "List non-ignored Signal Desktop conversations (chats and groups) ordered by most recent "
         "activity, including message counts and local attachment counts."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="List Signal Conversations",
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 )
 def list_conversations(
     search: str | None = None,
@@ -64,10 +73,18 @@ def list_conversations(
 
 
 @mcp.tool(
+    title="Get Signal Messages",
     description=(
         "Fetch messages from a Signal Desktop conversation (matched by name, ID, groupId, or phone). "
         "Enforces ignore list and text/metadata redaction rules automatically."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Get Signal Messages",
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 )
 def get_messages(
     conversation: str,
@@ -103,11 +120,19 @@ def get_messages(
 
 
 @mcp.tool(
+    title="Search Signal Messages",
     description=(
         "Search non-ignored Signal Desktop messages directly in the database (faster and cleaner than "
         "exporting first). Supports date ranges (since/until inclusive), sender filter, media filter, "
         "regex matching, pagination, and surrounding context messages (±N), with automatic redaction."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Search Signal Messages",
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 )
 def search_messages(
     query: str = "",
@@ -150,11 +175,19 @@ def search_messages(
 
 
 @mcp.tool(
+    title="Export Signal Conversation",
     description=(
         "Export a Signal Desktop conversation and decrypt all local media attachments (images, PDFs, "
         "videos, documents) into a folder with JSON, Markdown, and a searchable HTML gallery. "
         "Strictly enforces ignore lists and text/metadata redaction rules."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Export Signal Conversation",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 )
 def export_conversation(
     conversation: str,
@@ -192,11 +225,19 @@ def export_conversation(
 
 
 @mcp.tool(
+    title="Resume Signal Export",
     description=(
         "Resume an interrupted export, repair deleted or corrupt media files, backfill attachments "
         "that Signal Desktop has newly downloaded since the last run, and pick up any new messages. "
         "Reads conversation and options directly from <output_dir>/manifest.json."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Resume Signal Export",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 )
 def resume_export(
     output_dir: str,
@@ -222,10 +263,18 @@ def resume_export(
 
 
 @mcp.tool(
+    title="Extract Signal Attachment",
     description=(
         "Decrypt and save a single attachment from a Signal message by message_id so it can be "
         "opened or inspected directly (blocked if conversation/message is ignored)."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Extract Signal Attachment",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 )
 def extract_attachment(
     message_id: str,
@@ -252,10 +301,18 @@ def extract_attachment(
 
 
 @mcp.tool(
+    title="Get Privacy Policy",
     description=(
         "Inspect the active Signal privacy policy: ignore list (blocked conversations, senders, "
         "keywords, regexes), redaction rules & presets, lock state, and policy file path."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Get Privacy Policy",
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 )
 def get_privacy_policy() -> dict[str, Any]:
     """Return the active privacy policy configuration and available built-in redaction presets."""
@@ -263,11 +320,19 @@ def get_privacy_policy() -> dict[str, Any]:
 
 
 @mcp.tool(
+    title="Manage Ignore List",
     description=(
         "Add or remove entries from the strict Signal ignore list (things that must NEVER be read, "
         "searched, exported, extracted, watched, or optionally messaged). "
         "If the policy is locked via CLI, entries can still be added but cannot be removed."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Manage Ignore List",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 )
 def manage_ignore_list(
     action: str,
@@ -296,12 +361,20 @@ def manage_ignore_list(
 
 
 @mcp.tool(
+    title="Manage Redaction Rules",
     description=(
         "Configure Signal text/metadata redaction rules (applies to all reads, searches, exports, "
         "filenames, and watch payloads; note that binary images/PDFs are not OCR-redacted, though "
         "block_media_on_redacted can block media on redacted messages). "
         "When the policy is locked via CLI, rules can be strengthened/added but not weakened."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Manage Redaction Rules",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 )
 def manage_redaction_rules(
     action: str,
@@ -375,7 +448,15 @@ def manage_redaction_rules(
 
 
 @mcp.tool(
-    description="Test sample text against the active redaction rules and ignore keywords without touching Signal."
+    title="Test Redaction Rules",
+    description="Test sample text against the active redaction rules and ignore keywords without touching Signal.",
+    annotations=ToolAnnotations(
+        title="Test Redaction Rules",
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 )
 def test_redaction(sample_text: str) -> dict[str, Any]:
     """Preview how sample text will be redacted or ignored under the current privacy policy."""
@@ -394,7 +475,15 @@ def test_redaction(sample_text: str) -> dict[str, Any]:
 
 
 @mcp.tool(
-    description="List all configured Signal watch/trigger rules (matchers and actions)."
+    title="List Watch Rules",
+    description="List all configured Signal watch/trigger rules (matchers and actions).",
+    annotations=ToolAnnotations(
+        title="List Watch Rules",
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 )
 def list_watch_rules() -> list[dict[str, Any]]:
     """Return all saved watch rules from ~/.roshi-signal-mcp/watch_rules.json."""
@@ -402,11 +491,19 @@ def list_watch_rules() -> list[dict[str, Any]]:
 
 
 @mcp.tool(
+    title="Add Watch Rule",
     description=(
         "Create a Signal watch/trigger rule (e.g. 'when I get a message from X or containing Y, "
         "reply / export / launch an Antigravity task / run a CLI command like Codex'). "
         "Refuses rules targeting ignored conversations or senders."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Add Watch Rule",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=False,
+        open_world_hint=False,
+    ),
 )
 def add_watch_rule(
     name: str,
@@ -453,23 +550,51 @@ def add_watch_rule(
     )
 
 
-@mcp.tool(description="Enable or disable an existing Signal watch rule by ID or name.")
+@mcp.tool(
+    title="Toggle Watch Rule",
+    description="Enable or disable an existing Signal watch rule by ID or name.",
+    annotations=ToolAnnotations(
+        title="Toggle Watch Rule",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
+)
 def toggle_watch_rule(rule_id: str, enabled: bool) -> dict[str, Any]:
     """Toggle a watch rule on or off."""
     return watcher.set_rule_enabled(rule_id, enabled)
 
 
-@mcp.tool(description="Delete a Signal watch rule by ID or name.")
+@mcp.tool(
+    title="Delete Watch Rule",
+    description="Delete a Signal watch rule by ID or name.",
+    annotations=ToolAnnotations(
+        title="Delete Watch Rule",
+        read_only_hint=False,
+        destructive_hint=True,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
+)
 def delete_watch_rule(rule_id: str) -> dict[str, Any]:
     """Delete a watch rule."""
     return watcher.delete_rule(rule_id)
 
 
 @mcp.tool(
+    title="Check New Messages",
     description=(
         "Return ONLY brand-new (non-ignored, redacted) Signal messages received since the last "
         "check cursor. Ideal for scheduled Antigravity automations or Codex polling."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Check New Messages",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=False,
+        open_world_hint=False,
+    ),
 )
 def check_new_messages(
     conversation: str | None = None,
@@ -487,10 +612,18 @@ def check_new_messages(
 
 
 @mcp.tool(
+    title="Run Watch Rules Once",
     description=(
         "Evaluate all enabled Signal watch rules once against newly arrived messages since the cursor. "
         "Use dry_run=True to preview matches and actions without executing them."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Run Watch Rules Once",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=False,
+        open_world_hint=True,
+    ),
 )
 def run_watch_rules_once(dry_run: bool = False, limit: int = 100) -> dict[str, Any]:
     """Run one evaluation pass of all enabled watch rules."""
@@ -498,9 +631,17 @@ def run_watch_rules_once(dry_run: bool = False, limit: int = 100) -> dict[str, A
 
 
 @mcp.tool(
+    title="Manage Signal Watcher",
     description=(
         "Start, stop, inspect, or reset the live background Signal watcher inside the MCP server."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Manage Signal Watcher",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 )
 def manage_signal_watcher(
     action: str = "status",
@@ -532,9 +673,17 @@ def manage_signal_watcher(
 
 
 @mcp.tool(
+    title="Signal Send Status",
     description=(
         "Check whether signal-cli is installed and linked to a Signal account so messages can be sent."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Signal Send Status",
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 )
 def signal_send_status() -> dict[str, Any]:
     """Return signal-cli installation status, linked accounts, and active linking session info."""
@@ -542,11 +691,19 @@ def signal_send_status() -> dict[str, Any]:
 
 
 @mcp.tool(
+    title="Link Signal Device",
     description=(
         "Start linking signal-cli as a Signal linked device (just like Signal Desktop). "
         "Returns a linking URI and saves a scannable QR code PNG and browser-ready HTML page "
         "for the user to scan in Signal -> Settings -> Linked Devices -> Link New Device."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Link Signal Device",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=False,
+        open_world_hint=True,
+    ),
 )
 def link_signal_device(
     device_name: str = "Roshi-Signal-MCP",
@@ -568,9 +725,17 @@ def link_signal_device(
 
 
 @mcp.tool(
+    title="Sync Signal Account",
     description=(
         "Sync contacts and groups from your primary Signal phone to signal-cli after linking."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Sync Signal Account",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=True,
+    ),
 )
 def sync_signal_account(account: str | None = None, receive_timeout: int = 3) -> dict[str, Any]:
     """Run sendSyncRequest + receive on signal-cli to populate group and contact metadata."""
@@ -578,11 +743,19 @@ def sync_signal_account(account: str | None = None, receive_timeout: int = 3) ->
 
 
 @mcp.tool(
+    title="Send Signal Message",
     description=(
         "Send a Signal text message and/or file attachments to a person or group via linked signal-cli. "
         "Recipient can be a conversation name (e.g. 'Family Chat'), an E.164 phone number (+1...), "
         "a UUID, or a base64 Signal group ID. Blocked if recipient is on the privacy ignore list."
-    )
+    ),
+    annotations=ToolAnnotations(
+        title="Send Signal Message",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=False,
+        open_world_hint=True,
+    ),
 )
 def send_signal_message(
     recipient: str,
