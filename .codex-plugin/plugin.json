@@ -1,21 +1,53 @@
 {
   "name": "roshi-signal-mcp",
   "version": "0.2.0",
-  "description": "Read, search, and export Signal Desktop chats and decrypted media live, enforce lockable ignore lists and text redaction policies, watch incoming messages with trigger rules, and send messages via signal-cli.",
+  "description": "Local-only Signal Desktop 7.x/8.x MCP server & workflow skill: live read-only search, crash-safe resumable media exports, CLI-lockable ignore lists and anti-oracle redaction, watch triggers, and optional signal-cli sending.",
   "author": {
-    "name": "RIAEvangelist (Roshi)",
+    "name": "RIAEvangelist (Brandon Nozaki Miller)",
+    "email": "flashevangelist@gmail.com",
     "url": "https://github.com/RIAEvangelist"
   },
   "homepage": "https://riaevangelist.github.io/roshi-signal-mcp/",
   "repository": "https://github.com/RIAEvangelist/roshi-signal-mcp",
   "license": "MIT",
+  "keywords": [
+    "signal",
+    "signal-desktop",
+    "mcp",
+    "privacy",
+    "redaction",
+    "export",
+    "automation",
+    "local-first",
+    "security"
+  ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
-  "extensions": {
-    "com.openai": {
-      "presentation": {
-        "icon": "./assets/logo.png"
-      }
-    }
+  "interface": {
+    "displayName": "Roshi's Signal MCP",
+    "shortDescription": "Local Signal Desktop search, media export, lockable ignore lists, redaction & watch rules",
+    "longDescription": "Read, search, and export Signal Desktop 7.x/8.x chats and decrypted media live in read-only WAL mode, enforce CLI-lockable ignore lists and anti-oracle text redaction before any AI sees data, run watch/trigger automation rules, and optionally send messages via a linked signal-cli device.",
+    "developerName": "RIAEvangelist (Roshi)",
+    "category": "Communication",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://riaevangelist.github.io/roshi-signal-mcp/",
+    "privacyPolicyURL": "https://riaevangelist.github.io/roshi-signal-mcp/#security",
+    "termsOfServiceURL": "https://github.com/RIAEvangelist/roshi-signal-mcp/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Search my Signal chats for receipts from last month with surrounding context.",
+      "Set up an ignore list and SSN/email redaction rules before exporting a Signal chat.",
+      "Create a watch rule: when someone messages 'urgent', auto-reply and trigger a task."
+    ],
+    "brandColor": "#3A76F0",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png",
+    "screenshots": [
+      "./assets/roshi-signal-mcp-header.png"
+    ],
+    "supportURL": "https://github.com/RIAEvangelist/roshi-signal-mcp/issues"
   }
 }
