@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.RIAEvangelist/roshi-signal-mcp",
+  "title": "Roshi's Signal MCP",
+  "description": "Local-only Signal Desktop 7.x/8.x MCP server: live search, crash-safe media export, lockable ignore lists & text redaction, watch/trigger rules, and optional signal-cli sending.",
+  "version": "0.2.0",
+  "websiteUrl": "https://riaevangelist.github.io/roshi-signal-mcp/",
+  "repository": {
+    "url": "https://github.com/RIAEvangelist/roshi-signal-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "roshi-signal-mcp",
+      "version": "0.2.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

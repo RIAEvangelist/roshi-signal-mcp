@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.RIAEvangelist/roshi-signal-mcp -->
+
 [![Roshi's Signal MCP — local Signal export, privacy redaction, watch triggers, and sending](./assets/roshi-signal-mcp-header.png)](https://riaevangelist.github.io/roshi-signal-mcp/)
 
 # Roshi's Signal MCP
@@ -76,27 +78,67 @@ Because **Roshi's Signal MCP** speaks the open **Model Context Protocol (MCP 2.x
 | AI Client / Environment | Integration Type | Setup |
 | --- | --- | --- |
 | **Google Antigravity** (App, CLI, IDE) | Native Plugin (MCP + Skill + Rules) | `agy plugin install RIAEvangelist/roshi-signal-mcp` |
-| **OpenAI Codex** (CLI & App) | Standard MCP stdio server | Add `[mcp_servers.roshi-signal-mcp]` to `~/.codex/config.toml` |
-| **Claude Desktop & Claude Code** | Standard MCP stdio server | Add to `claude_desktop_config.json` or `claude mcp add` |
-| **Cursor** | Standard MCP stdio server | Add to `.cursor/mcp.json` or `~/.cursor/mcp.json` |
-| **Windsurf / Cline / Zed / Gemini CLI** | Standard MCP stdio server | Point `command: "python"`, `args: [".../bootstrap_mcp.py"]` |
+| **Claude Code** | Native Plugin Marketplace (`.claude-plugin/`) | `/plugin marketplace add RIAEvangelist/roshi-signal-mcp` then `/plugin install roshi-signal-mcp` |
+| **OpenAI Codex** (CLI & App) | Native Plugin (`.codex-plugin/`) or MCP stdio | `codex plugin marketplace add RIAEvangelist/roshi-signal-mcp --sparse .agents/plugins` or `~/.codex/config.toml` |
+| **Claude Desktop / Cursor / Windsurf / Cline / Zed / Gemini CLI** | Standard MCP stdio server | `uvx --from git+https://github.com/RIAEvangelist/roshi-signal-mcp.git roshi-signal-mcp` or `python bootstrap_mcp.py` |
 | **Standalone CLI (No AI required)** | PowerShell / Python CLI | `.\signal-cli-tool.ps1 <cmd>` or `python -m signal_mcp.cli <cmd>` |
 
-### Copy-paste MCP configs
+### Copy-paste MCP & plugin installs
 
 <details>
-<summary><strong>OpenAI Codex</strong> (<code>~/.codex/config.toml</code>)</summary>
+<summary><strong>Claude Code</strong> (native plugin marketplace or CLI one-liner)</summary>
+
+```bash
+# Native plugin (bundles MCP server + skill)
+/plugin marketplace add RIAEvangelist/roshi-signal-mcp
+/plugin install roshi-signal-mcp
+
+# Or register the MCP server directly via uvx (no git clone needed)
+claude mcp add roshi-signal-mcp -- uvx --from git+https://github.com/RIAEvangelist/roshi-signal-mcp.git roshi-signal-mcp
+```
+
+</details>
+
+<details>
+<summary><strong>OpenAI Codex</strong> (native plugin or <code>~/.codex/config.toml</code>)</summary>
+
+```bash
+# Native plugin marketplace
+codex plugin marketplace add RIAEvangelist/roshi-signal-mcp --sparse .agents/plugins
+codex plugin install roshi-signal-mcp@roshi-signal-mcp-marketplace
+```
+
+Or add directly to `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.roshi-signal-mcp]
-command = "python"
-args = ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]
+command = "uvx"
+args = ["--from", "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git", "roshi-signal-mcp"]
 ```
 
 </details>
 
 <details>
 <summary><strong>Claude Desktop / Cursor / Windsurf / Gemini CLI</strong> (JSON MCP config)</summary>
+
+Zero-clone (`uvx`):
+
+```json
+{
+  "mcpServers": {
+    "roshi-signal-mcp": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git",
+        "roshi-signal-mcp"
+      ]
+    }
+  }
+}
+```
+
+Or from a local clone (no `uv` required):
 
 ```json
 {
@@ -107,15 +149,6 @@ args = ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]
     }
   }
 }
-```
-
-</details>
-
-<details>
-<summary><strong>Claude Code CLI</strong> (one-liner)</summary>
-
-```bash
-claude mcp add roshi-signal-mcp -- python /path/to/roshi-signal-mcp/bootstrap_mcp.py
 ```
 
 </details>

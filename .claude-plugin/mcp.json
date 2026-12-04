@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "roshi-signal-mcp": {
+      "command": "python",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/bootstrap_mcp.py"
+      ],
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      }
+    }
+  }
+}

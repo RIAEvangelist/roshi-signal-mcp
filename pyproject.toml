@@ -5,16 +5,54 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "roshi-signal-mcp"
 version = "0.2.0"
-description = "Roshi's Signal MCP — Antigravity plugin, MCP server, and CLI for reading/exporting Signal Desktop chats & decrypted media and sending messages via signal-cli"
+description = "Roshi's Signal MCP — Local-only Signal Desktop 7.x/8.x MCP server, Antigravity/Claude/Codex plugin, and CLI for search, crash-safe media export, lockable ignore lists & redaction, watch triggers, and optional sending"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
+authors = [
+    { name = "RIAEvangelist (Roshi)" },
+]
+keywords = [
+    "signal",
+    "signal-desktop",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "antigravity",
+    "claude",
+    "codex",
+    "privacy",
+    "redaction",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications :: Chat",
+    "Topic :: Security :: Cryptography",
+]
 dependencies = [
     "sqlcipher3>=0.6.0",
     "cryptography>=42.0.0",
     "mcp>=2.0.0",
     "qrcode[pil]>=7.4.0",
 ]
+
+[project.urls]
+Homepage = "https://riaevangelist.github.io/roshi-signal-mcp/"
+Documentation = "https://riaevangelist.github.io/roshi-signal-mcp/"
+Repository = "https://github.com/RIAEvangelist/roshi-signal-mcp"
+Issues = "https://github.com/RIAEvangelist/roshi-signal-mcp/issues"
 
 [project.scripts]
 roshi-signal-mcp = "signal_mcp.server:main"

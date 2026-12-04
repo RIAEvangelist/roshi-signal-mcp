@@ -10,20 +10,26 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <link rel="canonical" href="https://riaevangelist.github.io/roshi-signal-mcp/">
   <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="apple-touch-icon" href="assets/logo.png">
   <link rel="stylesheet" href="styles.css">
+  <meta name="author" content="RIAEvangelist (Roshi)">
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
   <meta property="og:site_name" content="Roshi's Signal MCP">
   <meta property="og:title" content="Roshi's Signal MCP — Local Signal Export, Privacy Redaction &amp; Watch Automation">
-  <meta property="og:description" content="One-command Antigravity plugin and cross-client MCP 2.x server for Signal Desktop 7.x/8.x: direct search, resumable media exports, strict ignore lists, text redaction, watch triggers, and optional sending.">
+  <meta property="og:description" content="One-command Antigravity, Claude Code &amp; Codex plugin and cross-client MCP 2.x server for Signal Desktop 7.x/8.x: direct search, resumable media exports, strict ignore lists, text redaction, watch triggers, and optional sending.">
   <meta property="og:url" content="https://riaevangelist.github.io/roshi-signal-mcp/">
-  <meta property="og:image" content="https://riaevangelist.github.io/roshi-signal-mcp/assets/roshi-signal-mcp-header.png">
-  <meta property="og:image:width" content="1376">
-  <meta property="og:image:height" content="768">
+  <meta property="og:image" content="https://riaevangelist.github.io/roshi-signal-mcp/assets/og-preview.jpg">
+  <meta property="og:image:secure_url" content="https://riaevangelist.github.io/roshi-signal-mcp/assets/og-preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Roshi's Signal MCP — Zen Buddhist Roshi meditating with glowing Signal emblem in cosmic mudra">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Roshi's Signal MCP">
+  <meta name="twitter:title" content="Roshi's Signal MCP — Local Signal Export, Privacy Redaction &amp; Watch Automation">
   <meta name="twitter:description" content="Read, search, export, redact, watch, and send Signal Desktop messages from Antigravity, Codex, Claude, Cursor, or any MCP client.">
-  <meta name="twitter:image" content="https://riaevangelist.github.io/roshi-signal-mcp/assets/roshi-signal-mcp-header.png">
+  <meta name="twitter:image" content="https://riaevangelist.github.io/roshi-signal-mcp/assets/og-preview.jpg">
+  <meta name="twitter:image:alt" content="Roshi's Signal MCP — Zen Buddhist Roshi meditating with glowing Signal emblem in cosmic mudra">
   <title>Roshi's Signal MCP — Local Signal Export, Privacy Redaction &amp; Watch Automation</title>
   <script src="app.js" defer></script>
 </head>
@@ -148,12 +154,18 @@
           <div role="tabpanel" aria-labelledby="tab-codex" hidden="until-found">
             <div class="panel-card">
               <h3>OpenAI Codex (CLI &amp; App)</h3>
-              <p>Add to <code>~/.codex/config.toml</code> after cloning the repository:</p>
+              <p>Install via the bundled <code>.codex-plugin/</code> marketplace, or add directly to <code>~/.codex/config.toml</code>:</p>
               <div class="code-card">
-                <div class="code-bar"><span>~/.codex/config.toml</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <div class="code-bar"><span>Codex Plugin Marketplace</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <pre><code>codex plugin marketplace add RIAEvangelist/roshi-signal-mcp --sparse .agents/plugins
+codex plugin install roshi-signal-mcp@roshi-signal-mcp-marketplace</code></pre>
+                <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
+              </div>
+              <div class="code-card">
+                <div class="code-bar"><span>~/.codex/config.toml (zero-clone via uvx)</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
                 <pre><code>[mcp_servers.roshi-signal-mcp]
-command = "python"
-args = ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]</code></pre>
+command = "uvx"
+args = ["--from", "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git", "roshi-signal-mcp"]</code></pre>
                 <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
               </div>
               <p class="panel-note">Watch rules can also trigger <code>codex exec "..."</code> automatically on matching Signal messages.</p>
@@ -163,19 +175,24 @@ args = ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]</code></pre>
           <div role="tabpanel" aria-labelledby="tab-claude" hidden="until-found">
             <div class="panel-card">
               <h3>Claude Desktop &amp; Claude Code</h3>
-              <p>Register with Claude Code in one command, or add to <code>claude_desktop_config.json</code>:</p>
+              <p>Install as a native Claude Code plugin (bundled <code>.claude-plugin/</code> marketplace), or add to <code>claude_desktop_config.json</code>:</p>
               <div class="code-card">
-                <div class="code-bar"><span>Claude Code CLI</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
-                <pre><code>claude mcp add roshi-signal-mcp -- python /path/to/roshi-signal-mcp/bootstrap_mcp.py</code></pre>
+                <div class="code-bar"><span>Claude Code Plugin</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <pre><code>/plugin marketplace add RIAEvangelist/roshi-signal-mcp
+/plugin install roshi-signal-mcp</code></pre>
                 <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
               </div>
               <div class="code-card">
-                <div class="code-bar"><span>claude_desktop_config.json</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <div class="code-bar"><span>claude_desktop_config.json (zero-clone via uvx)</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
                 <pre><code>{
   "mcpServers": {
     "roshi-signal-mcp": {
-      "command": "python",
-      "args": ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git",
+        "roshi-signal-mcp"
+      ]
     }
   }
 }</code></pre>
@@ -187,14 +204,18 @@ args = ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]</code></pre>
           <div role="tabpanel" aria-labelledby="tab-cursor" hidden="until-found">
             <div class="panel-card">
               <h3>Cursor, Windsurf, Cline, Zed &amp; Gemini CLI</h3>
-              <p>Use the standard MCP stdio JSON entry in <code>.cursor/mcp.json</code> or your client's MCP settings:</p>
+              <p>Use the zero-clone <code>uvx</code> MCP entry (or point <code>python</code> at local <code>bootstrap_mcp.py</code>):</p>
               <div class="code-card">
                 <div class="code-bar"><span>mcp.json</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
                 <pre><code>{
   "mcpServers": {
     "roshi-signal-mcp": {
-      "command": "python",
-      "args": ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/RIAEvangelist/roshi-signal-mcp.git",
+        "roshi-signal-mcp"
+      ]
     }
   }
 }</code></pre>

@@ -1,0 +1,19 @@
+{
+  "name": "roshi-signal-mcp-marketplace",
+  "owner": {
+    "name": "RIAEvangelist (Roshi)",
+    "url": "https://github.com/RIAEvangelist"
+  },
+  "metadata": {
+    "description": "Official plugin marketplace for Roshi's Signal MCP — local Signal Desktop search, export, privacy redaction, watch triggers, and sending.",
+    "version": "0.2.0"
+  },
+  "plugins": [
+    {
+      "name": "roshi-signal-mcp",
+      "description": "Local-first Signal Desktop 7.x/8.x MCP server & skill with lockable ignore lists, text redaction, resumable media exports, watch triggers, and optional sending.",
+      "version": "0.2.0",
+      "source": "./"
+    }
+  ]
+}

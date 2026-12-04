@@ -1,0 +1,21 @@
+{
+  "name": "roshi-signal-mcp",
+  "version": "0.2.0",
+  "description": "Read, search, and export Signal Desktop chats and decrypted media live, enforce lockable ignore lists and text redaction policies, watch incoming messages with trigger rules, and send messages via signal-cli.",
+  "author": {
+    "name": "RIAEvangelist (Roshi)",
+    "url": "https://github.com/RIAEvangelist"
+  },
+  "homepage": "https://riaevangelist.github.io/roshi-signal-mcp/",
+  "repository": "https://github.com/RIAEvangelist/roshi-signal-mcp",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "extensions": {
+    "com.openai": {
+      "presentation": {
+        "icon": "./assets/logo.png"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "roshi-signal-mcp-marketplace",
+  "description": "Official Codex plugin marketplace for Roshi's Signal MCP — local Signal Desktop search, export, privacy redaction, watch triggers, and sending.",
+  "plugins": [
+    {
+      "name": "roshi-signal-mcp",
+      "version": "0.2.0",
+      "source": "./",
+      "description": "Local-first Signal Desktop 7.x/8.x MCP server & skill with lockable ignore lists, text redaction, resumable media exports, watch triggers, and optional sending."
+    }
+  ]
+}
