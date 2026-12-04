@@ -1,6 +1,6 @@
 <!-- mcp-name: io.github.RIAEvangelist/roshi-signal-mcp -->
 
-[![Roshi's Signal MCP — local Signal export, privacy redaction, watch triggers, and sending](./assets/roshi-signal-mcp-header.png)](https://riaevangelist.github.io/roshi-signal-mcp/)
+[![Roshi's Signal MCP — local Signal export, privacy redaction, watch triggers, and sending](https://raw.githubusercontent.com/RIAEvangelist/roshi-signal-mcp/main/assets/roshi-signal-mcp-header.png)](https://riaevangelist.github.io/roshi-signal-mcp/)
 
 # Roshi's Signal MCP
 
