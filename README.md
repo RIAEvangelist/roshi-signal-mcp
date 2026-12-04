@@ -29,15 +29,13 @@
   <a href="#verification">Verification</a>
 </p>
 
-<p align="center">
-  <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-3A76F0">
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-%3E%3D3.10-12d9c4?logo=python&logoColor=white">
-  <img alt="MCP 2.x" src="https://img.shields.io/badge/MCP-2.x%20stdio-12d9c4">
-  <img alt="Antigravity Plugin" src="https://img.shields.io/badge/Antigravity-plugin-12d9c4">
-  <img alt="Platforms: Windows, macOS, Linux" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-3A76F0">
-  <img alt="Unit tests" src="https://img.shields.io/badge/tests-6%20passing-12d9c4">
-  <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-F5A623"></a>
-</p>
+[![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-3A76F0)](#mcp-tool-surface)
+[![Python 3.10+](https://img.shields.io/badge/python-%3E%3D3.10-12d9c4?logo=python&logoColor=white)](#quick-start)
+[![MCP 2.x](https://img.shields.io/badge/MCP-2.x%20stdio-12d9c4)](#mcp-tool-surface)
+[![Antigravity Plugin](https://img.shields.io/badge/Antigravity-plugin-12d9c4)](#quick-start)
+[![Platforms: Windows, macOS, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-3A76F0)](#quick-start)
+[![Unit tests](https://img.shields.io/badge/tests-6%20passing-12d9c4)](#verification)
+[![License: MIT](https://img.shields.io/badge/license-MIT-F5A623)](./LICENSE)
 
 **Roshi's Signal MCP** (`roshi-signal-mcp`) packages an **Antigravity plugin**, a standard **MCP 2.x server**, and a **standalone CLI** into one zero-config local bundle. It reads your local **Signal Desktop 7.x / 8.x** database live in read-only WAL mode (while Signal Desktop stays open), decrypts `version = 2` media attachments (`attachments.noindex/`), enforces strict per-user **ignore lists** and **text/metadata redaction rules** before any tool or export sees data, evaluates declarative **watch/trigger rules** for Antigravity or Codex, and optionally sends messages and files through a linked **`signal-cli`** device.
 
