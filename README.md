@@ -13,6 +13,8 @@
   <a href="https://riaevangelist.github.io/roshi-signal-mcp/"><strong>Visit the documentation site</strong></a>
   &nbsp;&middot;&nbsp;
   <a href="https://github.com/RIAEvangelist/roshi-signal-mcp"><strong>GitHub repository</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp"><strong>Glama directory</strong></a>
 </p>
 
 <p align="center">
@@ -46,6 +48,7 @@
 [![Platforms: Windows, macOS, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-3A76F0)](#install-in-seconds)
 [![Unit tests](https://img.shields.io/badge/tests-6%20passing-12d9c4)](#verification)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5A623)](./LICENSE)
+[![Glama MCP Server](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp/badges/score.svg)](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp)
 
 ---
 
