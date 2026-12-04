@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Transparent background with ~10% margin, high contrast on light & dark themes -->
+  <circle cx="64" cy="64" r="48" fill="none" stroke="#3A76F0" stroke-width="5" stroke-dasharray="14 8" stroke-linecap="round"/>
+  <path d="M64 24 C41.9 24 24 41.2 24 62.5 C24 72.1 27.6 80.9 33.7 87.7 L28.5 101.5 L43.4 96.4 C49.5 99.4 56.6 101 64 101 C86.1 101 104 83.8 104 62.5 C104 41.2 86.1 24 64 24 Z" fill="#3A76F0"/>
+  <!-- Export / sync tray and upward arrow -->
+  <path d="M64 43 L64 70 M53 54 L64 43 L75 54" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M46 72 L46 78 C46 80.2 47.8 82 50 82 L78 82 C80.2 82 82 80.2 82 78 L82 72" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

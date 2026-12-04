@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040915">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Roshi's Signal MCP — Read, search, export, redact, watch, and send Signal Desktop messages from Antigravity, Codex, Claude, Cursor, or any MCP client.">
+  <meta name="robots" content="index, follow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="styles.css">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Roshi's Signal MCP">
+  <meta property="og:title" content="Roshi's Signal MCP — Local Signal Export, Privacy Redaction &amp; Watch Automation">
+  <meta property="og:description" content="One-command Antigravity plugin and cross-client MCP 2.x server for Signal Desktop 7.x/8.x: direct search, resumable media exports, strict ignore lists, text redaction, watch triggers, and optional sending.">
+  <meta property="og:image" content="assets/roshi-signal-mcp-header.png">
+  <meta property="og:image:width" content="1376">
+  <meta property="og:image:height" content="768">
+  <meta property="og:image:alt" content="Roshi's Signal MCP — Zen Buddhist Roshi meditating with glowing Signal emblem in cosmic mudra">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Roshi's Signal MCP">
+  <meta name="twitter:description" content="Read, search, export, redact, watch, and send Signal Desktop messages from Antigravity, Codex, Claude, Cursor, or any MCP client.">
+  <meta name="twitter:image" content="assets/roshi-signal-mcp-header.png">
+  <title>Roshi's Signal MCP — Local Signal Export, Privacy Redaction &amp; Watch Automation</title>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header" data-site-header>
+    <div class="header-inner" data-header-inner>
+      <a class="site-brand" href="#top" aria-current="page">
+        <img src="assets/logo.svg" alt="" width="34" height="34">
+        <span><strong>Roshi's Signal MCP</strong><small>v0.2.0 · MCP 2.x</small></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button
+          class="menu-button"
+          type="button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          <span class="menu-glyph" aria-hidden="true">☰</span>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto" data-site-menu>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#ai-clients">All AIs</a></li>
+          <li><a href="#capabilities">Capabilities</a></li>
+          <li><a href="#privacy">Privacy &amp; Redaction</a></li>
+          <li><a href="#watch">Watch &amp; Triggers</a></li>
+          <li><a href="#tools">21 MCP Tools</a></li>
+          <li><a href="#security">Security</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section id="top" class="hero section-shell" aria-labelledby="hero-title">
+      <figure class="hero-banner">
+        <img
+          src="assets/roshi-signal-mcp-header.png"
+          alt="Roshi's Signal MCP — Zen Buddhist Roshi meditating on a starry mountain temple veranda with a glowing Signal emblem floating above his cosmic mudra"
+          width="1376"
+          height="768"
+          fetchpriority="high"
+        >
+      </figure>
+
+      <div class="hero-intro">
+        <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Antigravity Plugin · Open MCP 2.x Server · Standalone CLI</p>
+        <h1 id="hero-title">One local Signal MCP. <span>Every major AI, zero cloud relay.</span></h1>
+        <p class="hero-lead">
+          Read, search, export decrypted media, enforce lockable ignore lists and text redaction, automate watch triggers, and optionally send Signal messages—running 100% locally against your live Signal Desktop 7.x / 8.x database.
+        </p>
+
+        <div class="badge-row" aria-label="Project metadata">
+          <span class="pill pill-blue">v0.2.0</span>
+          <span class="pill pill-cyan">Python &ge; 3.10</span>
+          <span class="pill pill-cyan">21 MCP Tools</span>
+          <span class="pill pill-blue">Windows · macOS · Linux</span>
+          <span class="pill pill-cyan">6/6 Unit Tests Passing</span>
+          <span class="pill pill-gold">MIT License</span>
+        </div>
+      </div>
+
+      <div id="install" class="install-spotlight">
+        <div class="install-copy">
+          <p class="eyebrow">Install in seconds</p>
+          <h2>Start with one command in Antigravity</h2>
+          <p>
+            Installs the plugin manifest, all 21 MCP tools, the guided <code>roshi-signal-mcp</code> skill, and built-in safety rules. On first run, <code>bootstrap_mcp.py</code> creates an isolated venv automatically.
+          </p>
+        </div>
+
+        <div class="code-card">
+          <div class="code-bar">
+            <span>Antigravity CLI</span>
+            <button type="button" class="copy-btn" data-copy-button>Copy</button>
+          </div>
+          <pre><code>agy plugin install &lt;github-owner&gt;/roshi-signal-mcp</code></pre>
+          <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="ai-clients" class="section-shell" aria-labelledby="ai-clients-title">
+      <div class="section-heading">
+        <p class="eyebrow">Open Model Context Protocol (stdio)</p>
+        <h2 id="ai-clients-title">Works with every major AI client</h2>
+        <p>
+          Because Roshi's Signal MCP exposes a standard MCP 2.x stdio server through zero-config <code>bootstrap_mcp.py</code>, the exact same tools, ignore lists, redaction rules, and watch engine work across Antigravity, OpenAI Codex, Claude, Cursor, Windsurf, Cline, Zed, Gemini CLI, or standalone in your terminal.
+        </p>
+      </div>
+
+      <div class="client-tabs" data-tabs>
+        <div class="tablist" role="tablist" aria-label="AI client setup instructions">
+          <button type="button" role="tab" id="tab-agy" aria-selected="true">Google Antigravity</button>
+          <button type="button" role="tab" id="tab-codex" aria-selected="false">OpenAI Codex</button>
+          <button type="button" role="tab" id="tab-claude" aria-selected="false">Claude Desktop &amp; Code</button>
+          <button type="button" role="tab" id="tab-cursor" aria-selected="false">Cursor / Windsurf / Zed</button>
+          <button type="button" role="tab" id="tab-windows" aria-selected="false">Windows One-Click</button>
+          <button type="button" role="tab" id="tab-cli" aria-selected="false">Standalone CLI</button>
+        </div>
+
+        <div class="tab-panels">
+          <div role="tabpanel" aria-labelledby="tab-agy" tabindex="0">
+            <div class="panel-card">
+              <h3>Google Antigravity (App, CLI, IDE)</h3>
+              <p>Install directly from GitHub—loads the MCP server, bundled skill, and safety rules as one unit.</p>
+              <div class="code-card">
+                <div class="code-bar"><span>Shell / PowerShell</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <pre><code>agy plugin install &lt;github-owner&gt;/roshi-signal-mcp</code></pre>
+                <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
+              </div>
+              <p class="panel-note">Manual cross-platform option: copy the folder into <code>~/.gemini/config/plugins/roshi-signal-mcp</code>.</p>
+            </div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-codex" hidden="until-found">
+            <div class="panel-card">
+              <h3>OpenAI Codex (CLI &amp; App)</h3>
+              <p>Add to <code>~/.codex/config.toml</code> after cloning the repository:</p>
+              <div class="code-card">
+                <div class="code-bar"><span>~/.codex/config.toml</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <pre><code>[mcp_servers.roshi-signal-mcp]
+command = "python"
+args = ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]</code></pre>
+                <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
+              </div>
+              <p class="panel-note">Watch rules can also trigger <code>codex exec "..."</code> automatically on matching Signal messages.</p>
+            </div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-claude" hidden="until-found">
+            <div class="panel-card">
+              <h3>Claude Desktop &amp; Claude Code</h3>
+              <p>Register with Claude Code in one command, or add to <code>claude_desktop_config.json</code>:</p>
+              <div class="code-card">
+                <div class="code-bar"><span>Claude Code CLI</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <pre><code>claude mcp add roshi-signal-mcp -- python /path/to/roshi-signal-mcp/bootstrap_mcp.py</code></pre>
+                <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
+              </div>
+              <div class="code-card">
+                <div class="code-bar"><span>claude_desktop_config.json</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <pre><code>{
+  "mcpServers": {
+    "roshi-signal-mcp": {
+      "command": "python",
+      "args": ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]
+    }
+  }
+}</code></pre>
+                <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-cursor" hidden="until-found">
+            <div class="panel-card">
+              <h3>Cursor, Windsurf, Cline, Zed &amp; Gemini CLI</h3>
+              <p>Use the standard MCP stdio JSON entry in <code>.cursor/mcp.json</code> or your client's MCP settings:</p>
+              <div class="code-card">
+                <div class="code-bar"><span>mcp.json</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <pre><code>{
+  "mcpServers": {
+    "roshi-signal-mcp": {
+      "command": "python",
+      "args": ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]
+    }
+  }
+}</code></pre>
+                <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-windows" hidden="until-found">
+            <div class="panel-card">
+              <h3>Windows One-Command Setup (Plugin + WSL2 <code>signal-cli</code>)</h3>
+              <p>Installs the Antigravity plugin, warms the Python venv, and optionally installs the native Linux <code>signal-cli</code> binary in WSL2 Ubuntu (no Java needed on Windows):</p>
+              <div class="code-card">
+                <div class="code-bar"><span>PowerShell</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <pre><code>git clone https://github.com/&lt;github-owner&gt;/roshi-signal-mcp.git
+cd roshi-signal-mcp
+.\setup.ps1 -InstallPlugin -InstallSignalCli</code></pre>
+                <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-cli" hidden="until-found">
+            <div class="panel-card">
+              <h3>Standalone CLI (No AI Required)</h3>
+              <p>Run exports, searches, redaction locks, watch daemons, and QR linking straight from your shell:</p>
+              <div class="code-card">
+                <div class="code-bar"><span>PowerShell</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+                <pre><code>.\signal-cli-tool.ps1 search "invoice" --since 2026-06-01 --until 2026-06-30 --context 2
+.\signal-cli-tool.ps1 export "Family Chat" --since 2026-01-01 --until 2026-06-30
+.\signal-cli-tool.ps1 resume-export "$HOME\SignalExports\Family_Chat" --expand-until-to-now
+.\signal-cli-tool.ps1 link --open --wait</code></pre>
+                <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="capabilities" class="section-shell" aria-labelledby="capabilities-title">
+      <div class="section-heading">
+        <p class="eyebrow">Built for Signal Desktop 7.x / 8.x</p>
+        <h2 id="capabilities-title">Core capabilities</h2>
+        <p>Live WAL-safe reads while Signal Desktop stays open, cross-platform OS key unwrapping, and crash-safe media decryption.</p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card">
+          <span class="card-kicker">01 · Direct Search</span>
+          <h3>Query SQLite directly with ±N context</h3>
+          <p>Filter by keyword, regex, conversation, sender, media presence, and inclusive date ranges (<code>until="YYYY-MM-DD"</code> covers the full day). Include surrounding messages so AI sees captions next to receipt photos—without exporting the whole chat first.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="card-kicker">02 · Resumable Exports</span>
+          <h3>Crash-safe media decryption &amp; backfill</h3>
+          <p>Decrypts Signal Desktop <code>version = 2</code> blobs (AES-256-CBC + HMAC-SHA256 + padding trim) atomically via <code>.part</code> files into chronological <code>media/</code>, JSON, Markdown, and a searchable HTML gallery. Call <code>resume_export</code> anytime to repair interrupted runs or backfill newly downloaded attachments.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="card-kicker">03 · Privacy Boundary</span>
+          <h3>Strict ignore lists &amp; lockable redaction</h3>
+          <p>Block entire chats, contacts (even inside shared groups), keywords, or regexes from every read, search, export, watcher, and send. Redact SSNs, Luhn-valid cards, emails, phones, API keys, and custom terms—and run <code>policy lock</code> from CLI so AI callers can never weaken rules.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="card-kicker">04 · Watch &amp; Send</span>
+          <h3>Declarative triggers &amp; linked-device send</h3>
+          <p>Define rules in plain English: when a message matches a person, group, keyword, regex, or photo, automatically reply on Signal, incrementally export media, launch an Antigravity conversation, or run a CLI command like <code>codex exec</code>. Pair <code>signal-cli</code> with one browser QR scan.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="privacy" class="section-shell" aria-labelledby="privacy-title">
+      <div class="section-heading">
+        <p class="eyebrow">Defense-in-depth local policy</p>
+        <h2 id="privacy-title">Ignore lists, text redaction &amp; live preview</h2>
+        <p>
+          Policy rules live privately at <code>~/.roshi-signal-mcp/privacy_policy.json</code> and are enforced before any tool or export sees data. Try the client-side redaction preview below (runs 100% locally in your browser; nothing is transmitted).
+        </p>
+      </div>
+
+      <div class="privacy-layout">
+        <div class="sandbox-card">
+          <h3>Interactive redaction preview</h3>
+          <p class="panel-note">Toggle built-in presets or enter a custom term to preview how Roshi's Signal MCP scrubs message bodies, quotes, captions, and filenames.</p>
+
+          <fieldset class="preset-fieldset">
+            <legend>Active redaction presets</legend>
+            <label><input type="checkbox" value="ssn" checked data-preset> SSN / ITIN</label>
+            <label><input type="checkbox" value="credit_card" checked data-preset> Credit Card (Luhn)</label>
+            <label><input type="checkbox" value="email" checked data-preset> Email</label>
+            <label><input type="checkbox" value="phone" data-preset> Phone</label>
+            <label><input type="checkbox" value="secrets" checked data-preset> API Keys &amp; Tokens</label>
+            <label><input type="checkbox" value="bank_account" data-preset> Bank / Routing</label>
+            <label><input type="checkbox" value="ipv4" data-preset> IPv4</label>
+          </fieldset>
+
+          <div class="sandbox-inputs">
+            <label class="field">
+              <span>Custom literal term (optional)</span>
+              <input type="text" id="custom-term" value="ProjectX" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>Sample Signal message</span>
+              <textarea id="sample-input" rows="4">Invoice for ProjectX! SSN 123-45-6789, card 4111-1111-1111-1111 (order 1234567890123456), email alice@example.com, token sk-abcdef12345678901234.</textarea>
+            </label>
+          </div>
+
+          <div class="sandbox-output">
+            <div class="code-bar">
+              <span>Redacted output</span>
+              <span class="hit-badge" id="redaction-hits" aria-live="polite">0 redactions</span>
+            </div>
+            <pre><code id="redacted-output"></code></pre>
+          </div>
+          <p class="panel-note"><strong>Scope boundary:</strong> Redaction applies to text, quotes, captions, sender labels, transcripts, and filenames. Binary images and PDFs are not OCR-redacted; use <code>set_block_media_on_redacted</code> or the strict ignore list to exclude binary media.</p>
+        </div>
+
+        <div class="policy-column">
+          <div tabindex="0" role="region" aria-labelledby="ignore-table-caption" class="table-wrapper">
+            <table class="responsive-table ignore-table">
+              <caption id="ignore-table-caption">Strict ignore-list categories</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Category</th>
+                  <th scope="col">Enforced Scope</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><code>conversations</code></th>
+                  <td>Exact name, glob (<code>Attorney*</code>), UUID, group ID, or phone. Hidden from lists; raises <code>PermissionError</code> on read, search, export, extract, watch, or send.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>senders</code></th>
+                  <td>Hides their private DM and strips their messages &amp; reactions from shared group chats.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>keywords</code></th>
+                  <td>Omits any message whose body, quote, caption, or filename contains the keyword.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>regexes</code></th>
+                  <td>Omits any message matching the regex across all tools and exports.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="lock-callout">
+            <h3>CLI Policy Lock</h3>
+            <p>Lock your ignore list and redaction rules from your terminal so AI agents can still <em>add</em> protections but can never remove or weaken them:</p>
+            <div class="code-card">
+              <div class="code-bar"><span>PowerShell</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+              <pre><code>.\signal-cli-tool.ps1 ignore add conversations "Attorney*"
+.\signal-cli-tool.ps1 redact preset-on ssn
+.\signal-cli-tool.ps1 policy lock</code></pre>
+              <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="watch" class="section-shell" aria-labelledby="watch-title">
+      <div class="section-heading">
+        <p class="eyebrow">Real-time or scheduled reactions</p>
+        <h2 id="watch-title">Watch &amp; trigger automation</h2>
+        <p>Ask Antigravity or Codex in plain English to react to incoming Signal messages. Every rule enforces your ignore list, scrubs text before rendering templates, deduplicates message IDs, and ignores your own outgoing messages by default to prevent reply loops.</p>
+      </div>
+
+      <div class="watch-grid">
+        <article class="feature-card">
+          <span class="card-kicker">Action · reply</span>
+          <h3>Auto-reply on Signal</h3>
+          <p>Respond immediately via linked <code>signal-cli</code> using redacted template variables like <code>{sender}</code>, <code>{conversation}</code>, and <code>{body}</code>.</p>
+        </article>
+        <article class="feature-card">
+          <span class="card-kicker">Action · export</span>
+          <h3>Auto-archive new media</h3>
+          <p>Incrementally decrypt and save new receipt photos or PDFs the moment they land in a monitored group chat.</p>
+        </article>
+        <article class="feature-card">
+          <span class="card-kicker">Action · antigravity_task</span>
+          <h3>Spawn an Antigravity task</h3>
+          <p>Launches a fresh Antigravity conversation via the local <code>ConversationService</code> API with the redacted message and extracted attachment paths.</p>
+        </article>
+        <article class="feature-card">
+          <span class="card-kicker">Action · command</span>
+          <h3>Run Codex or any local CLI</h3>
+          <p>Execute <code>codex exec</code>, Python scripts, or local hooks with <code>SIGNAL_SENDER</code>, <code>SIGNAL_BODY</code>, and <code>SIGNAL_ATTACHMENT_PATHS</code> env vars.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="tools" class="section-shell" aria-labelledby="tools-title">
+      <div class="section-heading">
+        <p class="eyebrow">Complete public MCP contract</p>
+        <h2 id="tools-title">All 21 MCP tools</h2>
+        <p>Filter the live MCP tool catalog by category or keyword.</p>
+      </div>
+
+      <div class="tool-controls">
+        <label class="search-field">
+          <span class="visually-hidden">Filter MCP tools</span>
+          <input type="search" id="tool-search" placeholder="Filter tools (e.g. redact, resume, watch, search)...">
+        </label>
+        <div class="filter-pills" role="group" aria-label="Filter by category">
+          <button type="button" class="filter-btn is-active" data-cat="all">All (21)</button>
+          <button type="button" class="filter-btn" data-cat="Read & Search">Read &amp; Search</button>
+          <button type="button" class="filter-btn" data-cat="Export & Resume">Export &amp; Resume</button>
+          <button type="button" class="filter-btn" data-cat="Privacy Policy">Privacy Policy</button>
+          <button type="button" class="filter-btn" data-cat="Watch & Triggers">Watch &amp; Triggers</button>
+          <button type="button" class="filter-btn" data-cat="Sending">Sending</button>
+        </div>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="tools-table-caption" class="table-wrapper">
+        <table class="responsive-table tools-table">
+          <caption id="tools-table-caption">Roshi's Signal MCP 21-tool reference</caption>
+          <thead>
+            <tr>
+              <th scope="col">Tool</th>
+              <th scope="col">Category</th>
+              <th scope="col">Description</th>
+            </tr>
+          </thead>
+          <tbody id="tools-tbody">
+            <tr data-cat="Read & Search"><th scope="row"><code>list_conversations</code></th><td>Read &amp; Search</td><td>List/filter non-ignored Signal Desktop chats &amp; groups with message and local media counts.</td></tr>
+            <tr data-cat="Read & Search"><th scope="row"><code>get_messages</code></th><td>Read &amp; Search</td><td>Read messages from a chat with inclusive <code>since</code>/<code>until</code> date ranges, <code>has_media</code>, and text filter.</td></tr>
+            <tr data-cat="Read & Search"><th scope="row"><code>search_messages</code></th><td>Read &amp; Search</td><td>Direct SQLite search with date range, sender, media, regex, pagination, and <code>±N</code> surrounding context.</td></tr>
+            <tr data-cat="Read & Search"><th scope="row"><code>extract_attachment</code></th><td>Read &amp; Search</td><td>Decrypt a single attachment by <code>message_id</code> to disk for direct inspection.</td></tr>
+            <tr data-cat="Export & Resume"><th scope="row"><code>export_conversation</code></th><td>Export &amp; Resume</td><td>Atomically export messages and decrypted media to JSON, Markdown, and a searchable HTML gallery.</td></tr>
+            <tr data-cat="Export & Resume"><th scope="row"><code>resume_export</code></th><td>Export &amp; Resume</td><td>Recover interrupted exports, restore missing/corrupt files, backfill newly downloaded media, and pick up new messages.</td></tr>
+            <tr data-cat="Privacy Policy"><th scope="row"><code>get_privacy_policy</code></th><td>Privacy Policy</td><td>Inspect active ignore lists, redaction presets/rules, lock status, and policy path.</td></tr>
+            <tr data-cat="Privacy Policy"><th scope="row"><code>manage_ignore_list</code></th><td>Privacy Policy</td><td>Add or remove ignored conversations, senders, keywords, or regexes (respects CLI policy lock).</td></tr>
+            <tr data-cat="Privacy Policy"><th scope="row"><code>manage_redaction_rules</code></th><td>Privacy Policy</td><td>Toggle built-in presets, literal terms, custom regexes, and <code>block_media_on_redacted</code>.</td></tr>
+            <tr data-cat="Privacy Policy"><th scope="row"><code>test_redaction</code></th><td>Privacy Policy</td><td>Preview how sample text is redacted or ignored under the current privacy policy without touching Signal.</td></tr>
+            <tr data-cat="Watch & Triggers"><th scope="row"><code>list_watch_rules</code></th><td>Watch &amp; Triggers</td><td>List all configured Signal watch and trigger rules.</td></tr>
+            <tr data-cat="Watch & Triggers"><th scope="row"><code>add_watch_rule</code></th><td>Watch &amp; Triggers</td><td>Create a rule matching conversation/sender/text/media to trigger reply, export, Antigravity task, or command.</td></tr>
+            <tr data-cat="Watch & Triggers"><th scope="row"><code>toggle_watch_rule</code></th><td>Watch &amp; Triggers</td><td>Enable or disable an existing watch rule by ID or name.</td></tr>
+            <tr data-cat="Watch & Triggers"><th scope="row"><code>delete_watch_rule</code></th><td>Watch &amp; Triggers</td><td>Delete a watch rule by ID or name.</td></tr>
+            <tr data-cat="Watch & Triggers"><th scope="row"><code>check_new_messages</code></th><td>Watch &amp; Triggers</td><td>Return only brand-new non-ignored, redacted messages received since the persisted cursor.</td></tr>
+            <tr data-cat="Watch & Triggers"><th scope="row"><code>run_watch_rules_once</code></th><td>Watch &amp; Triggers</td><td>Evaluate all enabled watch rules once against newly arrived messages (supports <code>dry_run=True</code>).</td></tr>
+            <tr data-cat="Watch & Triggers"><th scope="row"><code>manage_signal_watcher</code></th><td>Watch &amp; Triggers</td><td>Start, stop, inspect status, or reset the cursor of the live background Signal watcher.</td></tr>
+            <tr data-cat="Sending"><th scope="row"><code>signal_send_status</code></th><td>Sending</td><td>Check <code>signal-cli</code> installation backend and linked Signal account readiness.</td></tr>
+            <tr data-cat="Sending"><th scope="row"><code>link_signal_device</code></th><td>Sending</td><td>Start linked-device pairing and generate both a QR PNG and a browser-ready HTML page.</td></tr>
+            <tr data-cat="Sending"><th scope="row"><code>sync_signal_account</code></th><td>Sending</td><td>Sync contacts and groups from your primary Signal phone into <code>signal-cli</code>.</td></tr>
+            <tr data-cat="Sending"><th scope="row"><code>send_signal_message</code></th><td>Sending</td><td>Send text and/or local file attachments by conversation name, phone, UUID, or group ID (supports <code>dry_run</code>).</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="security" class="section-shell" aria-labelledby="security-title">
+      <div class="section-heading">
+        <p class="eyebrow">Storage, security &amp; verification</p>
+        <h2 id="security-title">Local trust boundary</h2>
+      </div>
+
+      <div class="choice-grid">
+        <article class="feature-card">
+          <h3>Zero cloud relay &amp; in-memory keys</h3>
+          <p>
+            Signal Desktop database decryption (Windows DPAPI, macOS Keychain, Linux <code>secret-tool</code>) and attachment decryption happen strictly locally under your OS account. Database keys and attachment <code>localKey</code> values stay in memory only and are never logged or written to disk. User exports default to <code>~/SignalExports/</code> and policies live in <code>~/.roshi-signal-mcp/</code>.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <h3>Automated verification</h3>
+          <p>
+            The isolated unit test suite (<code>tests/test_privacy_and_watch.py</code>) uses a synthetic SQLCipher profile and verifies ignore-list blocking across every surface, Luhn &amp; SSN/ITIN redaction, anti-oracle search, CLI policy locks, watch trigger dedup/loop protection, inclusive date search with context, and crash-safe <code>resume_export</code> backfill.
+          </p>
+          <div class="code-card">
+            <div class="code-bar"><span>Run tests</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
+            <pre><code>python -m unittest discover -s tests -v</code></pre>
+            <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer section-shell">
+    <p><strong>Roshi's Signal MCP</strong> (`roshi-signal-mcp` v0.2.0) · MIT License · Local-first Signal Desktop Plugin &amp; MCP Server.</p>
+    <p><a href="#top">Back to top &uarr;</a></p>
+  </footer>
+</body>
+</html>

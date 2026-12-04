@@ -3,12 +3,14 @@
 # Roshi's Signal MCP
 
 <p align="center">
-  <strong>Read, search, export, redact, watch, and send Signal Desktop messages from Antigravity, Codex, or any MCP client.</strong><br>
+  <strong>Read, search, export, redact, watch, and send Signal Desktop messages from any MCP-compatible AI.</strong><br>
   Live read-only access to encrypted Signal Desktop databases and media, enforced by a lockable local privacy policy and declarative trigger engine.
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a>
+  <a href="#install-in-seconds">Install</a>
+  &nbsp;&middot;&nbsp;
+  <a href="#works-with-every-major-ai">Supported AIs</a>
   &nbsp;&middot;&nbsp;
   <a href="#capabilities-at-a-glance">Capabilities</a>
   &nbsp;&middot;&nbsp;
@@ -24,22 +26,108 @@
   &nbsp;&middot;&nbsp;
   <a href="#cli-reference">CLI</a>
   &nbsp;&middot;&nbsp;
-  <a href="#storage-security-and-trust-boundary">Security boundary</a>
+  <a href="#storage-security-and-trust-boundary">Security</a>
   &nbsp;&middot;&nbsp;
   <a href="#verification">Verification</a>
 </p>
 
 [![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-3A76F0)](#mcp-tool-surface)
-[![Python 3.10+](https://img.shields.io/badge/python-%3E%3D3.10-12d9c4?logo=python&logoColor=white)](#quick-start)
-[![MCP 2.x](https://img.shields.io/badge/MCP-2.x%20stdio-12d9c4)](#mcp-tool-surface)
-[![Antigravity Plugin](https://img.shields.io/badge/Antigravity-plugin-12d9c4)](#quick-start)
-[![Platforms: Windows, macOS, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-3A76F0)](#quick-start)
+[![Python 3.10+](https://img.shields.io/badge/python-%3E%3D3.10-12d9c4?logo=python&logoColor=white)](#install-in-seconds)
+[![MCP 2.x](https://img.shields.io/badge/MCP-2.x%20stdio-12d9c4)](#works-with-every-major-ai)
+[![Antigravity Plugin](https://img.shields.io/badge/Antigravity-plugin-12d9c4)](#install-in-seconds)
+[![Platforms: Windows, macOS, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-3A76F0)](#install-in-seconds)
 [![Unit tests](https://img.shields.io/badge/tests-6%20passing-12d9c4)](#verification)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5A623)](./LICENSE)
 
-**Roshi's Signal MCP** (`roshi-signal-mcp`) packages an **Antigravity plugin**, a standard **MCP 2.x server**, and a **standalone CLI** into one zero-config local bundle. It reads your local **Signal Desktop 7.x / 8.x** database live in read-only WAL mode (while Signal Desktop stays open), decrypts `version = 2` media attachments (`attachments.noindex/`), enforces strict per-user **ignore lists** and **text/metadata redaction rules** before any tool or export sees data, evaluates declarative **watch/trigger rules** for Antigravity or Codex, and optionally sends messages and files through a linked **`signal-cli`** device.
+---
+
+## Install in seconds
+
+### Antigravity (one command)
+
+```bash
+agy plugin install <github-owner>/roshi-signal-mcp
+```
+
+Installs the full bundle automatically—**all 21 MCP tools**, the **`roshi-signal-mcp` skill**, and the **bundled safety rules**—and bootstraps an isolated Python environment on first run via [`bootstrap_mcp.py`](./bootstrap_mcp.py).
+
+On Windows, if you cloned the repo locally (or want to also install native `signal-cli` in WSL2 for sending messages):
+
+```powershell
+git clone https://github.com/<github-owner>/roshi-signal-mcp.git
+cd roshi-signal-mcp
+.\setup.ps1 -InstallPlugin -InstallSignalCli
+```
+
+*(Omit `-InstallSignalCli` if you only need read, search, export, redaction, and watching.)*
 
 ---
+
+## Works with every major AI
+
+Because **Roshi's Signal MCP** speaks the open **Model Context Protocol (MCP 2.x over stdio)**, the exact same 21 tools, ignore lists, redaction rules, and watch triggers work across every major AI coding and desktop assistant—plus standalone from your terminal with no AI at all.
+
+| AI Client / Environment | Integration Type | Setup |
+| --- | --- | --- |
+| **Google Antigravity** (App, CLI, IDE) | Native Plugin (MCP + Skill + Rules) | `agy plugin install <github-owner>/roshi-signal-mcp` |
+| **OpenAI Codex** (CLI & App) | Standard MCP stdio server | Add `[mcp_servers.roshi-signal-mcp]` to `~/.codex/config.toml` |
+| **Claude Desktop & Claude Code** | Standard MCP stdio server | Add to `claude_desktop_config.json` or `claude mcp add` |
+| **Cursor** | Standard MCP stdio server | Add to `.cursor/mcp.json` or `~/.cursor/mcp.json` |
+| **Windsurf / Cline / Zed / Gemini CLI** | Standard MCP stdio server | Point `command: "python"`, `args: [".../bootstrap_mcp.py"]` |
+| **Standalone CLI (No AI required)** | PowerShell / Python CLI | `.\signal-cli-tool.ps1 <cmd>` or `python -m signal_mcp.cli <cmd>` |
+
+### Copy-paste MCP configs
+
+<details>
+<summary><strong>OpenAI Codex</strong> (<code>~/.codex/config.toml</code>)</summary>
+
+```toml
+[mcp_servers.roshi-signal-mcp]
+command = "python"
+args = ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]
+```
+
+</details>
+
+<details>
+<summary><strong>Claude Desktop / Cursor / Windsurf / Gemini CLI</strong> (JSON MCP config)</summary>
+
+```json
+{
+  "mcpServers": {
+    "roshi-signal-mcp": {
+      "command": "python",
+      "args": ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Claude Code CLI</strong> (one-liner)</summary>
+
+```bash
+claude mcp add roshi-signal-mcp -- python /path/to/roshi-signal-mcp/bootstrap_mcp.py
+```
+
+</details>
+
+<details>
+<summary><strong>Manual Antigravity plugin install</strong> (macOS / Linux / Windows)</summary>
+
+Copy the cloned `roshi-signal-mcp` directory into:
+- **Windows**: `%USERPROFILE%\.gemini\config\plugins\roshi-signal-mcp`
+- **macOS / Linux**: `~/.gemini/config/plugins/roshi-signal-mcp`
+
+On first launch, [`bootstrap_mcp.py`](./bootstrap_mcp.py) creates an isolated venv at `~/.cache/roshi-signal-mcp/venv` and installs `sqlcipher3`, `cryptography`, `mcp`, and `qrcode[pil]` automatically (logging setup output to `stderr` so `stdout` stays clean MCP JSON-RPC).
+
+</details>
+
+---
+
+**Roshi's Signal MCP** (`roshi-signal-mcp`) reads your local **Signal Desktop 7.x / 8.x** database live in read-only WAL mode (while Signal Desktop stays open), decrypts `version = 2` media attachments (`attachments.noindex/`), enforces strict per-user **ignore lists** and **text/metadata redaction rules** before any tool or export sees data, evaluates declarative **watch/trigger rules** for Antigravity or Codex, and optionally sends messages and files through a linked **`signal-cli`** device.
 
 ## Capabilities at a glance
 
@@ -52,44 +140,6 @@
 | Redact SSNs, cards, emails, phones, API keys, and custom terms across reads, exports, and filenames | [`manage_redaction_rules`](#privacy-ignore-list-and-redaction), [`test_redaction`](#mcp-tool-surface) |
 | Trigger auto-replies, incremental exports, Antigravity tasks, or Codex/CLI commands on incoming Signal messages | [`add_watch_rule`](#watch-and-trigger-automation), [`manage_signal_watcher`](#mcp-tool-surface) |
 | Link `signal-cli` via browser QR code and send text or local file attachments by conversation name | [`link_signal_device`](#sending-messages-optional), [`send_signal_message`](#mcp-tool-surface) |
-
----
-
-## Quick start
-
-### Option 1 — Antigravity plugin (Windows one-command installer)
-
-```powershell
-git clone <your-repo-url> roshi-signal-mcp
-cd roshi-signal-mcp
-.\setup.ps1 -InstallPlugin -InstallSignalCli
-```
-
-*Omit `-InstallSignalCli` if you only need read, search, export, redaction, and watching without sending messages. On Windows, `-InstallSignalCli` installs the official native Linux `signal-cli` binary inside WSL2 Ubuntu (`~/.local/bin/signal-cli`), requiring no Java runtime on Windows.*
-
-### Option 2 — Antigravity plugin (macOS / Linux / manual install)
-
-Copy the `roshi-signal-mcp` directory into your Antigravity global plugins directory:
-
-- **Windows**: `%USERPROFILE%\.gemini\config\plugins\roshi-signal-mcp`
-- **macOS / Linux**: `~/.gemini/config/plugins/roshi-signal-mcp`
-
-On first launch, [`bootstrap_mcp.py`](./bootstrap_mcp.py) automatically creates an isolated Python virtual environment at `~/.cache/roshi-signal-mcp/venv` and installs `sqlcipher3`, `cryptography`, `mcp`, and `qrcode[pil]` (logging setup progress to `stderr` so `stdout` stays clean MCP JSON-RPC).
-
-### Option 3 — Codex, Claude Desktop, Cursor, or any MCP client
-
-Point your MCP client at [`bootstrap_mcp.py`](./bootstrap_mcp.py):
-
-```json
-{
-  "mcpServers": {
-    "roshi-signal-mcp": {
-      "command": "python",
-      "args": ["/path/to/roshi-signal-mcp/bootstrap_mcp.py"]
-    }
-  }
-}
-```
 
 ---
 
