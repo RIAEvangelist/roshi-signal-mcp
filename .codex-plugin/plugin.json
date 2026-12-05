@@ -1,6 +1,6 @@
 {
   "name": "roshi-signal-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Local-only Signal Desktop 7.x/8.x MCP server & workflow skill: live read-only search, crash-safe resumable media exports, CLI-lockable ignore lists and anti-oracle redaction, watch triggers, and optional signal-cli sending.",
   "author": {
     "name": "RIAEvangelist (Brandon Nozaki Miller)",

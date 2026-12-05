@@ -52,3 +52,9 @@ Stored privately at `~/.roshi-signal-mcp/watch_rules.json` and `watch_state.json
 
 - `signal_send_status()` -> `link_signal_device(open_browser=True)` -> `sync_signal_account()` -> `send_signal_message(recipient, message, attachments=[...], dry_run=...)`.
 - Always confirm recipient, message text, and attachments with the user before sending (`dry_run=False`).
+
+<!-- ROSHI-ECOSYSTEM-INTEGRATION -->
+## Roshi / TWiN Ecosystem & Hostname (`roshi.signal.local`)
+
+- Canonical local hostname: `roshi.signal.local` (prefers `roshi-server-manager-mcp` when installed; degrades cleanly standalone if declined).
+- Preferred sibling Roshi MCPs: `roshi-server-manager-mcp`, `roshi-speech-mcp`, `roshi-agent-board-mcp`.

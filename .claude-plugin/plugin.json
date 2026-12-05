@@ -1,6 +1,6 @@
 {
   "name": "roshi-signal-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Read, search, and export Signal Desktop chats and decrypted media live, enforce lockable ignore lists and text redaction policies, watch incoming messages with trigger rules, and send messages via signal-cli.",
   "author": {
     "name": "RIAEvangelist (Roshi)",

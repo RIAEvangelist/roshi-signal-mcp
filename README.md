@@ -380,3 +380,33 @@ Current automated suite (`6` tests in [`tests/test_privacy_and_watch.py`](./test
 ## License
 
 MIT — see [`LICENSE`](./LICENSE).
+
+<!-- ROSHI-ECOSYSTEM-INTEGRATION -->
+## Roshi & TWiN Ecosystem Integration (`roshi.signal.local`)
+
+- **Canonical Local Hostname:** `roshi.signal.local` (zero-config browser alias: `roshi.signal.localhost`)
+- **Server Manager Preference (`roshi-server-manager-mcp`):** Automatically detects and registers with `roshi.servers.local` (`http://127.0.0.1:8790`) whenever installed, and proceeds gracefully standalone if you opt not to install it.
+- **Preferred Sibling Roshi MCPs:** `roshi-server-manager-mcp`, `roshi-speech-mcp`, `roshi-agent-board-mcp`
+
+### Multi-Host Install (Antigravity · Hermes · VS Code / GitHub Copilot · Codex · Claude Code)
+
+- **VS Code / GitHub Copilot** (`.vscode/mcp.json` included in this repo):
+  ```json
+  {
+    "servers": {
+      "roshi-signal-mcp": {
+        "type": "stdio",
+        "command": "python",
+        "args": ["bootstrap_mcp.py"]
+      }
+    }
+  }
+  ```
+- **Nous Research Hermes Agent** (`config.yaml`):
+  ```yaml
+  mcp_servers:
+    roshi-signal-mcp:
+      command: python
+      args: ["bootstrap_mcp.py"]
+  ```
+- **Official MCP Registry / GitHub MCP Registry / PyPI:** `io.github.RIAEvangelist/roshi-signal-mcp` (`pip install roshi-signal-mcp`)

@@ -788,7 +788,26 @@ def send_signal_message(
     )
 
 
+
+# Roshi / TWiN ecosystem auto-registration (non-blocking; no-op if roshi-server-manager-mcp not installed)
+def _register_roshi_ecosystem() -> None:
+    try:
+        from .roshi_ecosystem import register_async
+        register_async(
+            server_id='roshi-signal-mcp',
+            name="Roshi's Signal MCP",
+            blurb='Read, search, export, watch, redact, and send Signal Desktop messages with privacy policies.',
+            local_hostname='roshi.signal.local',
+            port=None,
+            category='mcp',
+            avatar_preset='mcp-bridge',
+            health_url='',
+        )
+    except Exception:
+        pass
+
 def main() -> None:
+    _register_roshi_ecosystem()
     mcp.run(transport="stdio")
 
 
