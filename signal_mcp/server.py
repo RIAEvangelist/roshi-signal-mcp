@@ -21,6 +21,7 @@ from .accounts import SignalAccountStore
 from .desktop_db import SignalDesktopDB, strip_internal_fields
 from .exporter import export_conversation as run_export
 from .exporter import resume_export as run_resume_export
+from .hosting import get_hosting_manager
 from .policy import PrivacyPolicy
 from .sender import SignalSender
 from .watcher import WatchEngine
@@ -949,19 +950,70 @@ def send_signal_message(
 
 
 
+@mcp.tool(
+    title="Manage Local / Intranet Hosting",
+    description=(
+        "Inspect or control Roshi's Signal MCP Sanctuary Status & Hosting Dashboard "
+        "(https://roshi.signal.local/). Defaults strictly to `local_only` (127.0.0.1); "
+        "supports opting into `intranet` (LAN) access with mandatory Bearer token authentication "
+        "(`rsh_...`, masked preview only — never returns raw tokens) and Server Manager exposure sync."
+    ),
+    annotations=ToolAnnotations(
+        title="Manage Local / Intranet Hosting",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=False,
+        open_world_hint=False,
+    ),
+)
+def manage_hosting(
+    action: str = "status",
+    require_auth: bool = True,
+    port: int | None = None,
+) -> dict[str, Any]:
+    """Manage local-only / intranet (LAN) hosting and Sanctuary Status Dashboard.
+
+    Args:
+        action: One of 'status', 'enable_intranet', 'disable_intranet', 'start', 'stop', 'rotate_token'.
+        require_auth: Require Bearer token authentication on non-loopback requests in intranet mode (default True).
+        port: Optional port override when starting or enabling intranet hosting (default 8787).
+    """
+    mgr = get_hosting_manager()
+    act = action.strip().lower()
+    if act == "status":
+        return mgr.status()
+    if act == "enable_intranet":
+        return mgr.enable_intranet(require_auth=require_auth, port=port)
+    if act == "disable_intranet":
+        return mgr.disable_intranet()
+    if act == "start":
+        return mgr.start(port=port)
+    if act == "stop":
+        return mgr.stop()
+    if act == "rotate_token":
+        return mgr.rotate_token()
+    raise ValueError(
+        "Invalid action. Use 'status', 'enable_intranet', 'disable_intranet', 'start', 'stop', or 'rotate_token'."
+    )
+
+
 # Roshi / TWiN ecosystem auto-registration (non-blocking; no-op if roshi-server-manager-mcp not installed)
 def _register_roshi_ecosystem() -> None:
     try:
         from .roshi_ecosystem import register_async
+
+        cfg = get_hosting_manager().load_config()
         register_async(
             server_id='roshi-signal-mcp',
             name="Roshi's Signal MCP",
             blurb='Read, search, export, watch, redact, and send Signal Desktop messages with privacy policies.',
             local_hostname='roshi.signal.local',
-            port=None,
+            port=cfg.port,
+            bind_host=cfg.bind_host,
+            expected_exposure=cfg.mode,
             category='mcp',
             avatar_preset='mcp-bridge',
-            health_url='',
+            health_url='https://roshi.signal.local/api/v1/health',
         )
     except Exception:
         pass

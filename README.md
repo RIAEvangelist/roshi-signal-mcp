@@ -1,8 +1,12 @@
 <!-- mcp-name: io.github.RIAEvangelist/roshi-signal-mcp -->
 
-[![Roshi's Signal MCP — local Signal export, privacy redaction, watch triggers, and sending](https://raw.githubusercontent.com/RIAEvangelist/roshi-signal-mcp/main/assets/roshi-signal-mcp-header.png)](https://riaevangelist.github.io/roshi-signal-mcp/)
+<p align="center">
+  <a href="https://riaevangelist.github.io/roshi-signal-mcp/">
+    <img src="assets/roshi-signal-mcp-header.png" alt="Roshi's Signal MCP — Local Signal Export, Privacy Redaction, Watch Triggers &amp; Sending" width="100%">
+  </a>
+</p>
 
-# Roshi's Signal MCP
+<h1 align="center">Roshi's Signal MCP</h1>
 
 <p align="center">
   <strong>Read, search, export, redact, watch, and send Signal Desktop messages from any MCP-compatible AI.</strong><br>
@@ -10,64 +14,43 @@
 </p>
 
 <p align="center">
-  <a href="https://riaevangelist.github.io/roshi-signal-mcp/"><strong>Documentation site</strong></a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.3.0"><strong>GitHub v0.3.0</strong></a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://pypi.org/project/roshi-signal-mcp/"><strong>PyPI (<code>uvx</code>)</strong></a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp"><strong>Official MCP Registry</strong></a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp"><strong>Glama (Try in Browser)</strong></a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://mcp.so/servers/roshi-mcp-server"><strong>MCP.so</strong></a>
+  <a href="https://riaevangelist.github.io/roshi-signal-mcp/"><strong>Documentation Site</strong></a> &middot;
+  <a href="https://riaevangelist.github.io/roshi-signal-mcp/#capabilities"><strong>Capabilities</strong></a> &middot;
+  <a href="https://riaevangelist.github.io/roshi-signal-mcp/#tools"><strong>23 MCP Tools Reference</strong></a> &middot;
+  <a href="https://github.com/RIAEvangelist/roshi-signal-mcp"><strong>GitHub Repository</strong></a>
 </p>
 
 <p align="center">
-  <a href="#install-in-seconds">Install</a>
-  &nbsp;&middot;&nbsp;
-  <a href="#works-with-every-major-ai">Supported AIs</a>
-  &nbsp;&middot;&nbsp;
-  <a href="#capabilities-at-a-glance">Capabilities</a>
-  &nbsp;&middot;&nbsp;
-  <a href="#multi-account-profiles-and-labels">Multi-account</a>
-  &nbsp;&middot;&nbsp;
-  <a href="#direct-search-and-date-ranges">Search &amp; dates</a>
-  &nbsp;&middot;&nbsp;
-  <a href="#crash-safe-resumable-exports">Resumable exports</a>
-  &nbsp;&middot;&nbsp;
-  <a href="#privacy-ignore-list-and-redaction">Privacy &amp; redaction</a>
-  &nbsp;&middot;&nbsp;
-  <a href="#watch-and-trigger-automation">Watch &amp; triggers</a>
-  &nbsp;&middot;&nbsp;
-  <a href="#mcp-tool-surface">MCP tools</a>
-  &nbsp;&middot;&nbsp;
-  <a href="#cli-reference">CLI</a>
-  &nbsp;&middot;&nbsp;
-  <a href="#storage-security-and-trust-boundary">Security</a>
-  &nbsp;&middot;&nbsp;
-  <a href="#verification">Verification</a>
+  <img src="https://img.shields.io/badge/version-0.3.0-3A76F0" alt="Version 0.3.0">
+  <img src="https://img.shields.io/badge/python-%3E%3D3.10-12d9c4?logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/MCP-2.x%20stdio%20%2B%20HTTP-12d9c4" alt="MCP 2.x stdio + HTTP">
+  <img src="https://img.shields.io/badge/Hermes%20%7C%20Antigravity%20%7C%20Claude%20%7C%20Codex%20%7C%20VS%20Code-plugin-3A76F0" alt="Multi-AI Plugin">
+  <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-3A76F0" alt="Cross-platform">
+  <img src="https://img.shields.io/badge/license-MIT-F5A623" alt="MIT License">
+  <a href="https://pypi.org/project/roshi-signal-mcp/"><img src="https://img.shields.io/pypi/v/roshi-signal-mcp?color=00897B&label=PyPI" alt="PyPI"></a>
+  <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp"><img src="https://img.shields.io/badge/MCP%20Registry-listed-38bdf8" alt="Official MCP Registry"></a>
 </p>
 
-[![PyPI](https://img.shields.io/pypi/v/roshi-signal-mcp?color=3A76F0&logo=pypi&logoColor=white)](https://pypi.org/project/roshi-signal-mcp/)
-[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.RIAEvangelist%2Froshi--signal--mcp-12d9c4?logo=modelcontextprotocol&logoColor=white)](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp)
-[![Glama MCP Server](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp/badges/score.svg)](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp)
-[![MCP.so Directory](https://img.shields.io/badge/MCP.so-listed-3A76F0)](https://mcp.so/servers/roshi-mcp-server)
-[![GitHub Release](https://img.shields.io/github/v/release/RIAEvangelist/roshi-signal-mcp?color=3A76F0&logo=github&logoColor=white)](https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.3.0)
+<p align="center">
+  <strong>Directories &amp; Registries:</strong>
+  <a href="https://pypi.org/project/roshi-signal-mcp/"><strong>PyPI</strong></a> &middot;
+  <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp"><strong>Official MCP Registry</strong></a> &middot;
+  <a href="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-signal-mcp"><strong>Glama Directory</strong></a>
+</p>
 
-[![Google Antigravity](https://img.shields.io/badge/Antigravity-plugin-12d9c4?logo=google&logoColor=white)](#install-in-seconds)
-[![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-12d9c4?logo=anthropic&logoColor=white)](#works-with-every-major-ai)
-[![OpenAI Codex](https://img.shields.io/badge/OpenAI%20Codex-plugin-12d9c4?logo=openai&logoColor=white)](#works-with-every-major-ai)
-[![Python 3.10+](https://img.shields.io/badge/python-%3E%3D3.10-3A76F0?logo=python&logoColor=white)](#install-in-seconds)
-[![Platforms: Windows, macOS, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-3A76F0)](#install-in-seconds)
-[![Unit tests](https://img.shields.io/badge/tests-14%20passing-12d9c4)](#verification)
-[![License: MIT](https://img.shields.io/badge/license-MIT-F5A623)](./LICENSE)
+<p align="center">
+  <a href="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-signal-mcp">
+    <img width="380" height="200" src="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-signal-mcp/badge" alt="Roshi's Signal MCP on Glama" />
+  </a>
+</p>
+
+> **100% Local-First Software:** Installed and run locally on **your own machine, device, or private server** — never a cloud SaaS. All data, vaults, and credentials remain on hardware you control (defaults to `local_only`; optional Bearer-authenticated Intranet/LAN hosting is opt-in).
 
 ---
 
 ## Install in seconds
 
-> **Published & installable everywhere:** [PyPI (`uvx roshi-signal-mcp`)](https://pypi.org/project/roshi-signal-mcp/) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp) · [Glama (Try in Browser / Deploy)](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp) · [MCP.so](https://mcp.so/servers/roshi-mcp-server) · [GitHub Releases](https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.3.0)
+> **Published & installable everywhere:** [PyPI (`uvx roshi-signal-mcp`)](https://pypi.org/project/roshi-signal-mcp/) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp) · [Glama Directory](https://glama.ai/mcp/servers/@RIAEvangelist/roshi-signal-mcp) · [MCP.so](https://mcp.so/servers/roshi-mcp-server) · [GitHub Releases](https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.3.0)
 
 ### Antigravity (one command)
 
@@ -444,3 +427,19 @@ MIT — see [`LICENSE`](./LICENSE).
   }
   ```
 - **Official MCP Registry / GitHub MCP Registry / PyPI:** `io.github.RIAEvangelist/roshi-signal-mcp` (`pip install roshi-signal-mcp`)
+
+### Local-Only / Intranet (LAN) Hosting & Sanctuary Status Dashboard (`https://roshi.signal.local/`)
+
+- **Local-Only by Default:** Runs over `stdio` MCP by default with hosting locked strictly to `local_only` (`127.0.0.1`).
+- **Sanctuary Status & Hosting Dashboard:** Visit `https://roshi.signal.local/` (or manage from [Roshi Server Manager](https://roshi.servers.local/)) to view safe account/privacy/Signal Desktop readiness, toggle **Local Only / Intranet (LAN)** access, reveal/rotate the Bearer token (`rsh_...`, local loopback reveal only), and view multi-device connect instructions.
+- **MCP Tool:** `manage_hosting(action="status"|"enable_intranet"|"disable_intranet"|"start"|"stop"|"rotate_token", require_auth=True)`
+- **CLI Commands:**
+  ```bash
+  roshi-signal-export hosting status
+  roshi-signal-export hosting start
+  roshi-signal-export hosting enable-intranet
+  roshi-signal-export hosting disable-intranet
+  roshi-signal-export hosting rotate-token
+  roshi-signal-export hosting serve --mcp-http   # optional Streamable HTTP MCP (/mcp) for LAN clients
+  ```
+- **Security:** Enabling `intranet` mode auto-generates a `rsh_...` Bearer token stored privately in `~/.roshi-signal-mcp/hosting.json` (`0600` on POSIX), requires `Authorization: Bearer <token>` on all non-loopback `/api/v1/hosting` requests, never leaks raw tokens in status outputs, and syncs exposure with `https://roshi.servers.local/`.

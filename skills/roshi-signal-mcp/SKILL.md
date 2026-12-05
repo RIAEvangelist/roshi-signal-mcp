@@ -63,6 +63,13 @@ Supports multiple linked `signal-cli` phone numbers and multiple local Signal De
 - `signal_send_status()` -> `link_signal_device(open_browser=True)` -> `sync_signal_account(account=...)` -> `send_signal_message(recipient, message, attachments=[...], account=..., dry_run=...)`.
 - Always confirm recipient, account, message text, and attachments with the user before sending (`dry_run=False`).
 
+## 7. Local-Only / Intranet (LAN) Hosting & Sanctuary Dashboard (`https://roshi.signal.local/`)
+
+- Defaults strictly to `local_only` (`127.0.0.1`) while continuing to run over `stdio` MCP by default.
+- **MCP Tool**: `manage_hosting(action="status"|"enable_intranet"|"disable_intranet"|"start"|"stop"|"rotate_token", require_auth=True)`.
+- **Sanctuary Dashboard & Control API**: `https://roshi.signal.local/` (`GET/POST /api/v1/hosting`, `GET /api/v1/health`) with automatic Bearer token enforcement (`rsh_...`, masked previews only) on non-loopback requests, local-only token reveal, and exposure sync with `https://roshi.servers.local/`.
+- **CLI & Optional Streamable HTTP MCP**: `roshi-signal-export hosting status|start|stop|enable-intranet|disable-intranet|rotate-token|serve` (add `--mcp-http` or use `serve-mcp-http` to expose `/mcp` for remote LAN MCP clients).
+
 <!-- ROSHI-ECOSYSTEM-INTEGRATION -->
 <!-- ROSHI-AGENT-BOARD-HERMES-V2 -->
 ## Roshi / TWiN Ecosystem & Hostname (`https://roshi.signal.local`)

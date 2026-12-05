@@ -679,6 +679,17 @@ h3 {
   background: var(--panel);
 }
 
+.local-first-callout {
+  margin-block-end: 1.75rem;
+  text-align: left;
+  border-color: rgb(245 166 35 / 0.35);
+  background: rgb(245 166 35 / 0.08);
+}
+
+.local-first-callout p {
+  margin: 0;
+}
+
 .policy-column {
   display: grid;
   gap: 1.25rem;
@@ -951,3 +962,6 @@ h3 {
     border-color: Highlight;
   }
 }
+
+.glama-score-wrap { margin: 18px auto 0; text-align: center; }
+.glama-score-wrap img { max-width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(212, 168, 83, 0.28); }

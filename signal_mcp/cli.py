@@ -10,6 +10,7 @@ import time
 from .accounts import SignalAccountStore
 from .desktop_db import SignalDesktopDB, strip_internal_fields
 from .exporter import export_conversation, resume_export
+from .hosting import DEFAULT_MCP_HTTP_PORT, DEFAULT_PORT, get_hosting_manager
 from .policy import PrivacyPolicy
 from .sender import SignalSender
 from .watcher import WatchEngine
@@ -177,6 +178,36 @@ def main(argv: list[str] | None = None) -> int:
 
     pw_rst = wsub.add_parser("reset-cursor", help="Reset watch cursor to now or a specific timestamp")
     pw_rst.add_argument("--since", default=None)
+
+    # --- Local-Only / Intranet (LAN) Hosting ---
+    p_host = sub.add_parser("hosting", help="Manage Local-Only / Intranet (LAN) hosting, Sanctuary Dashboard, and Streamable HTTP MCP")
+    hsub = p_host.add_subparsers(dest="hcmd", required=True)
+    hsub.add_parser("status", help="Show safe hosting status (masked token preview only)")
+    ph_start = hsub.add_parser("start", help="Start the Sanctuary Status & Hosting Dashboard server")
+    ph_start.add_argument("--port", type=int, default=None, help=f"Dashboard port (default {DEFAULT_PORT})")
+    ph_start.add_argument("--foreground", action="store_true", help="Run in foreground instead of detached background")
+    hsub.add_parser("stop", help="Stop the Sanctuary Status & Hosting Dashboard server")
+    ph_en = hsub.add_parser("enable-intranet", help="Enable opt-in Intranet (LAN) access with Bearer token auth")
+    ph_en.add_argument("--no-auth", action="store_true", help="Disable Bearer auth (not recommended)")
+    ph_en.add_argument("--port", type=int, default=None, help=f"Optional port override (default {DEFAULT_PORT})")
+    hsub.add_parser("disable-intranet", help="Switch back to strictly local_only (127.0.0.1)")
+    hsub.add_parser("rotate-token", help="Rotate the Intranet Bearer token (rsh_...)")
+    ph_serve = hsub.add_parser("serve", help="Run the Sanctuary Dashboard (or Streamable HTTP MCP with --mcp-http) in foreground")
+    ph_serve.add_argument("--port", type=int, default=None, help=f"Dashboard port (default {DEFAULT_PORT})")
+    ph_serve.add_argument("--mcp-http", action="store_true", help="Also run MCP over Streamable HTTP for remote LAN clients")
+    ph_serve.add_argument("--mcp-port", type=int, default=None, help=f"Streamable HTTP MCP port (default {DEFAULT_MCP_HTTP_PORT})")
+    ph_serve.add_argument("--mcp-path", default="/mcp", help="Streamable HTTP MCP mount path (default /mcp)")
+    ph_mcp = hsub.add_parser("serve-mcp-http", help="Run MCP server over Streamable HTTP transport")
+    ph_mcp.add_argument("--port", type=int, default=None, help=f"Streamable HTTP MCP port (default {DEFAULT_MCP_HTTP_PORT})")
+    ph_mcp.add_argument("--dashboard-port", type=int, default=None, help=f"Dashboard port (default {DEFAULT_PORT})")
+    ph_mcp.add_argument("--path", default="/mcp", help="Streamable HTTP MCP mount path (default /mcp)")
+    ph_mcp.add_argument("--no-dashboard", action="store_true", help="Do not start companion Sanctuary Dashboard")
+
+    p_smcp = sub.add_parser("serve-mcp-http", help="Run MCP server over Streamable HTTP transport (alias for hosting serve-mcp-http)")
+    p_smcp.add_argument("--port", type=int, default=None, help=f"Streamable HTTP MCP port (default {DEFAULT_MCP_HTTP_PORT})")
+    p_smcp.add_argument("--dashboard-port", type=int, default=None, help=f"Dashboard port (default {DEFAULT_PORT})")
+    p_smcp.add_argument("--path", default="/mcp", help="Streamable HTTP MCP mount path (default /mcp)")
+    p_smcp.add_argument("--no-dashboard", action="store_true", help="Do not start companion Sanctuary Dashboard")
 
     args = parser.parse_args(argv)
     policy = PrivacyPolicy()
@@ -466,6 +497,68 @@ def main(argv: list[str] | None = None) -> int:
             except KeyboardInterrupt:
                 watcher.stop_background()
                 print("Watcher stopped.", file=sys.stderr)
+        return 0
+
+    if args.cmd == "hosting":
+        mgr = get_hosting_manager()
+        hc = args.hcmd
+        if hc == "status":
+            print(json.dumps(mgr.status(), indent=2, ensure_ascii=False))
+            return 0
+        if hc == "enable-intranet":
+            print(json.dumps(mgr.enable_intranet(require_auth=not args.no_auth, port=args.port), indent=2, ensure_ascii=False))
+            return 0
+        if hc == "disable-intranet":
+            print(json.dumps(mgr.disable_intranet(), indent=2, ensure_ascii=False))
+            return 0
+        if hc == "rotate-token":
+            print(json.dumps(mgr.rotate_token(), indent=2, ensure_ascii=False))
+            return 0
+        if hc == "stop":
+            print(json.dumps(mgr.stop(), indent=2, ensure_ascii=False))
+            return 0
+        if hc == "start":
+            if args.foreground:
+                mgr.serve_forever(port=args.port)
+                return 0
+            print(json.dumps(mgr.start_background_process(port=args.port), indent=2, ensure_ascii=False))
+            return 0
+        if hc == "serve":
+            if args.mcp_http:
+                from .server import mcp
+
+                mgr.serve_mcp_http(
+                    mcp,
+                    port=args.mcp_port,
+                    dashboard_port=args.port,
+                    streamable_http_path=args.mcp_path,
+                    start_dashboard=True,
+                )
+            else:
+                mgr.serve_forever(port=args.port)
+            return 0
+        if hc == "serve-mcp-http":
+            from .server import mcp
+
+            mgr.serve_mcp_http(
+                mcp,
+                port=args.port,
+                dashboard_port=args.dashboard_port,
+                streamable_http_path=args.path,
+                start_dashboard=not args.no_dashboard,
+            )
+            return 0
+
+    if args.cmd == "serve-mcp-http":
+        from .server import mcp
+
+        get_hosting_manager().serve_mcp_http(
+            mcp,
+            port=args.port,
+            dashboard_port=args.dashboard_port,
+            streamable_http_path=args.path,
+            start_dashboard=not args.no_dashboard,
+        )
         return 0
 
     return 1
