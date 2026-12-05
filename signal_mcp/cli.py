@@ -7,6 +7,7 @@ import json
 import sys
 import time
 
+from .accounts import SignalAccountStore
 from .desktop_db import SignalDesktopDB, strip_internal_fields
 from .exporter import export_conversation, resume_export
 from .policy import PrivacyPolicy
@@ -20,13 +21,42 @@ def main(argv: list[str] | None = None) -> int:
         description="Export Signal Desktop chats & media, manage ignore/redaction policies, watch for triggers, and send via signal-cli.",
     )
     parser.add_argument("--signal-dir", default=None, help="Override Signal Desktop data directory")
+    parser.add_argument("--account", default=None, help="Select Signal account profile by alias, phone, or label")
     sub = parser.add_subparsers(dest="cmd", required=True)
+
+    # --- Multi-account registry ---
+    p_acct = sub.add_parser("accounts", help="Manage Signal account profiles, labels, and default selection")
+    asub = p_acct.add_subparsers(dest="acmd", required=True)
+    asub.add_parser("list", help="List registered Signal accounts and discovered signal-cli numbers")
+
+    pa_add = asub.add_parser("add", help="Add or update a Signal account profile")
+    pa_add.add_argument("alias", help="Profile alias (e.g. 'personal', 'work')")
+    pa_add.add_argument("--phone", default=None, help="Linked signal-cli phone number in E.164 format (+1...)")
+    pa_add.add_argument("--signal-dir", dest="profile_signal_dir", default=None, help="Custom Signal Desktop profile directory")
+    pa_add.add_argument("--label", action="append", default=None, help="Custom label (repeatable, e.g. --label work)")
+    pa_add.add_argument("--notes", default=None, help="Optional profile notes")
+    pa_add.add_argument("--default", action="store_true", dest="make_default", help="Set as the default account")
+
+    pa_def = asub.add_parser("default", help="Switch the default Signal account")
+    pa_def.add_argument("account_selector", help="Account alias, phone, or label")
+
+    pa_lbl = asub.add_parser("label", help="Add a custom label to an account")
+    pa_lbl.add_argument("account_selector", help="Account alias, phone, or label")
+    pa_lbl.add_argument("label", help="Label to add (e.g. 'work', 'personal')")
+
+    pa_unlbl = asub.add_parser("unlabel", help="Remove a custom label from an account")
+    pa_unlbl.add_argument("account_selector", help="Account alias, phone, or label")
+    pa_unlbl.add_argument("label", help="Label to remove")
+
+    pa_rm = asub.add_parser("remove", help="Remove an account profile from the registry")
+    pa_rm.add_argument("account_selector", help="Account alias, phone, or label")
 
     # --- Core read/export ---
     p_list = sub.add_parser("list", help="List non-ignored Signal Desktop conversations")
     p_list.add_argument("--search", "-s", default=None)
     p_list.add_argument("--type", choices=["group", "private"], default=None)
     p_list.add_argument("--limit", type=int, default=50)
+    p_list.add_argument("--account", default=argparse.SUPPRESS, help="Account alias, phone, or label")
     p_list.add_argument("--json", action="store_true", dest="as_json")
 
     p_exp = sub.add_parser("export", help="Export a conversation and its decrypted media")
@@ -38,12 +68,14 @@ def main(argv: list[str] | None = None) -> int:
     p_exp.add_argument("--media-only", action="store_true", help="Only include messages with attachments")
     p_exp.add_argument("--formats", default="json,markdown,html", help="Comma-separated: json,markdown,html")
     p_exp.add_argument("--overwrite", action="store_true", help="Re-decrypt existing media files")
+    p_exp.add_argument("--account", default=argparse.SUPPRESS, help="Account alias, phone, or label")
 
     p_res = sub.add_parser("resume-export", help="Resume an interrupted export, repair missing files, or backfill newly downloaded media")
     p_res.add_argument("output_dir", help="Path to existing export folder containing manifest.json")
     p_res.add_argument("--since", default=None, help="Override start date")
     p_res.add_argument("--until", default=None, help="Override end date")
     p_res.add_argument("--expand-until-to-now", action="store_true", help="Drop saved until cap to include newer messages")
+    p_res.add_argument("--account", default=argparse.SUPPRESS, help="Account alias, phone, or label")
 
     p_search = sub.add_parser("search", help="Search non-ignored messages with date, sender, media, regex, and context filters")
     p_search.add_argument("query", nargs="?", default="")
@@ -56,6 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     p_search.add_argument("--context", type=int, default=0, help="Surrounding messages before & after each match (0-10)")
     p_search.add_argument("--offset", type=int, default=0)
     p_search.add_argument("--limit", type=int, default=30)
+    p_search.add_argument("--account", default=argparse.SUPPRESS, help="Account alias, phone, or label")
 
     p_msgs = sub.add_parser("messages", help="Print messages from a conversation (supports date range)")
     p_msgs.add_argument("conversation")
@@ -63,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     p_msgs.add_argument("--since", default=None)
     p_msgs.add_argument("--until", default=None)
     p_msgs.add_argument("--media-only", action="store_true")
+    p_msgs.add_argument("--account", default=argparse.SUPPRESS, help="Account alias, phone, or label")
 
     # --- Sending / Linking ---
     sub.add_parser("send-status", help="Check signal-cli linking/sending status")
@@ -74,13 +108,13 @@ def main(argv: list[str] | None = None) -> int:
     p_link.add_argument("--wait", action="store_true", help="Wait for scan to finish before exiting")
 
     p_sync = sub.add_parser("sync", help="Sync contacts/groups in signal-cli")
-    p_sync.add_argument("--account", default=None)
+    p_sync.add_argument("--account", default=argparse.SUPPRESS, help="Account alias, label, or E.164 phone number")
 
     p_send = sub.add_parser("send", help="Send a Signal message via linked signal-cli")
     p_send.add_argument("recipient", help="Conversation name, phone (+1...), UUID, or groupId")
     p_send.add_argument("message", nargs="?", default="")
     p_send.add_argument("--attach", "-a", action="append", default=[])
-    p_send.add_argument("--account", default=None)
+    p_send.add_argument("--account", default=argparse.SUPPRESS, help="Account alias, label, or E.164 phone number")
     p_send.add_argument("--dry-run", action="store_true")
 
     # --- Privacy Policy (Lock / Ignore / Redact) ---
@@ -146,9 +180,88 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     policy = PrivacyPolicy()
-    db = SignalDesktopDB(args.signal_dir, policy=policy)
-    sender = SignalSender(desktop_db=db)
+    account_store = SignalAccountStore()
+
+    signal_dir = args.signal_dir
+    if signal_dir is None and args.cmd in ("list", "export", "resume-export", "search", "messages", "watch"):
+        signal_dir = account_store.resolve_desktop_dir(args.account)
+
+    db = SignalDesktopDB(signal_dir, policy=policy)
+    sender = SignalSender(desktop_db=db, account_store=account_store)
     watcher = WatchEngine(db=db, sender=sender, policy=policy)
+
+    if args.cmd == "accounts":
+        ac = args.acmd
+        if ac == "list":
+            discovered = None
+            try:
+                discovered = sender.list_accounts()
+            except Exception:
+                discovered = None
+            print(json.dumps(account_store.list_accounts(discovered_cli_accounts=discovered), indent=2, ensure_ascii=False))
+        elif ac == "add":
+            prof = account_store.upsert_account(
+                alias=args.alias,
+                phone=args.phone,
+                signal_desktop_dir=args.profile_signal_dir,
+                labels=args.label,
+                notes=args.notes,
+                make_default=args.make_default,
+            )
+            print(
+                json.dumps(
+                    {
+                        "action": "add",
+                        "account": prof.to_dict(),
+                        "default_account": account_store.default_account,
+                    },
+                    indent=2,
+                    ensure_ascii=False,
+                )
+            )
+        elif ac == "default":
+            prof = account_store.set_default_account(args.account_selector)
+            print(
+                json.dumps(
+                    {
+                        "action": "set_default",
+                        "account": prof.to_dict(),
+                        "default_account": account_store.default_account,
+                    },
+                    indent=2,
+                    ensure_ascii=False,
+                )
+            )
+        elif ac == "label":
+            prof = account_store.add_label(args.account_selector, args.label)
+            print(
+                json.dumps(
+                    {
+                        "action": "add_label",
+                        "account": prof.to_dict(),
+                        "default_account": account_store.default_account,
+                    },
+                    indent=2,
+                    ensure_ascii=False,
+                )
+            )
+        elif ac == "unlabel":
+            prof = account_store.remove_label(args.account_selector, args.label)
+            print(
+                json.dumps(
+                    {
+                        "action": "remove_label",
+                        "account": prof.to_dict(),
+                        "default_account": account_store.default_account,
+                    },
+                    indent=2,
+                    ensure_ascii=False,
+                )
+            )
+        elif ac == "remove":
+            res = account_store.remove_account(args.account_selector)
+            print(json.dumps({"action": "remove", **res}, indent=2, ensure_ascii=False))
+        return 0
 
     if args.cmd == "list":
         convs = db.list_conversations(search=args.search, conv_type=args.type, limit=args.limit)

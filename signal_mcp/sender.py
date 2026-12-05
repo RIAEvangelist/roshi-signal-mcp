@@ -24,6 +24,7 @@ from typing import Any
 
 import qrcode
 
+from .accounts import SignalAccountStore
 from .desktop_db import SignalDesktopDB
 
 _DEFAULT_QR_PATH = Path(tempfile.gettempdir()) / "signal_desktop_mcp" / "signal_link_qr.png"
@@ -73,11 +74,28 @@ class _LinkSession:
 class SignalSender:
     """Wrapper around signal-cli for linking, syncing, and sending messages."""
 
-    def __init__(self, desktop_db: SignalDesktopDB | None = None):
+    def __init__(
+        self,
+        desktop_db: SignalDesktopDB | None = None,
+        account_store: SignalAccountStore | None = None,
+    ):
         self.desktop_db = desktop_db or SignalDesktopDB()
         self.policy = self.desktop_db.policy
+        self.account_store = account_store or SignalAccountStore()
         self.wsl_distro = os.environ.get("SIGNAL_CLI_WSL_DISTRO", "Ubuntu")
         self._active_link: _LinkSession | None = None
+
+    def _db_for_account(self, account: str | None = None) -> SignalDesktopDB:
+        """Return the SignalDesktopDB matching `account`'s profile dir if configured, else default desktop_db."""
+        try:
+            prof = self.account_store.get_account(account)
+        except Exception:
+            prof = None
+        if prof is not None and prof.signal_desktop_dir:
+            custom_dir = Path(prof.signal_desktop_dir).expanduser()
+            if custom_dir != self.desktop_db.signal_dir:
+                return SignalDesktopDB(signal_dir=custom_dir, policy=self.policy)
+        return self.desktop_db
 
     def _detect_backend(self) -> tuple[str, list[str]]:
         """Return (backend_kind, base_argv)."""
@@ -141,7 +159,13 @@ class SignalSender:
         version = (ver_res.stdout or ver_res.stderr).strip()
 
         accounts = self.list_accounts()
-        default_account = os.environ.get("SIGNAL_ACCOUNT") or (accounts[0] if accounts else None)
+        registry = self.account_store.list_accounts(discovered_cli_accounts=accounts)
+        account_error = None
+        try:
+            default_account = self.account_store.resolve_phone(None, discovered_cli_accounts=accounts)
+        except (LookupError, ValueError) as exc:
+            account_error = str(exc)
+            default_account = accounts[0] if accounts else None
 
         link_info = None
         if self._active_link is not None:
@@ -154,16 +178,21 @@ class SignalSender:
                 "stderrTail": self._active_link.stderr_tail[-5:],
             }
 
-        return {
+        status: dict[str, Any] = {
             "installed": True,
             "backend": kind,
             "command": " ".join(base),
             "version": version,
             "linkedAccounts": accounts,
             "defaultAccount": default_account,
+            "defaultProfile": registry.get("default_account"),
+            "registeredAccounts": registry.get("accounts", []),
             "readyToSend": bool(default_account),
             "activeLinkSession": link_info,
         }
+        if account_error:
+            status["accountSelectionWarning"] = account_error
+        return status
 
     def list_accounts(self) -> list[str]:
         """List phone numbers currently registered/linked in signal-cli."""
@@ -273,16 +302,17 @@ class SignalSender:
         }
 
     def _require_account(self, account: str | None = None) -> str:
-        acct = account or os.environ.get("SIGNAL_ACCOUNT")
-        if acct:
-            return acct
+        resolved = self.account_store.resolve_phone(account, discovered_cli_accounts=None)
+        if resolved:
+            return resolved
         accounts = self.list_accounts()
-        if not accounts:
-            raise RuntimeError(
-                "No Signal account is linked to signal-cli yet. "
-                "Call link_signal_device first and scan the QR code from Signal on your phone."
-            )
-        return accounts[0]
+        resolved = self.account_store.resolve_phone(account, discovered_cli_accounts=accounts)
+        if resolved:
+            return resolved
+        raise RuntimeError(
+            "No Signal account is linked to signal-cli yet. "
+            "Call link_signal_device first and scan the QR code from Signal on your phone."
+        )
 
     def sync_account(self, account: str | None = None, receive_timeout: int = 3) -> dict[str, Any]:
         """Request contact/group sync from primary device and receive pending messages."""
@@ -321,7 +351,12 @@ class SignalSender:
             pass
         return []
 
-    def _resolve_target(self, recipient: str, account: str) -> tuple[str, str, str]:
+    def _resolve_target(
+        self,
+        recipient: str,
+        account: str,
+        desktop_db: SignalDesktopDB | None = None,
+    ) -> tuple[str, str, str]:
         """Resolve recipient string to (kind='group'|'direct', target_id, display_label)."""
         r = recipient.strip()
         # Explicit phone number
@@ -335,8 +370,9 @@ class SignalSender:
             return ("group", r, r)
 
         # Try resolving via Signal Desktop DB first (rich conversation names)
+        active_db = desktop_db or self.desktop_db
         try:
-            conv = self.desktop_db.resolve_conversation(r)
+            conv = active_db.resolve_conversation(r)
             if conv.get("type") == "group" and conv.get("groupId"):
                 return ("group", conv["groupId"], conv["displayName"])
             if conv.get("e164"):
@@ -384,7 +420,8 @@ class SignalSender:
                     f"Sending to '{recipient}' is blocked by the privacy ignore list."
                 )
 
-        kind, target_id, label = self._resolve_target(recipient, acct)
+        target_db = self._db_for_account(account)
+        kind, target_id, label = self._resolve_target(recipient, acct, desktop_db=target_db)
         if self.policy.block_send_to_ignored:
             if self.policy.is_conversation_ignored(
                 {

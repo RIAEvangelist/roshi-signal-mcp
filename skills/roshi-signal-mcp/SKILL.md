@@ -48,10 +48,20 @@ Stored privately at `~/.roshi-signal-mcp/watch_rules.json` and `watch_state.json
   - `check_new_messages()` / `run_watch_rules_once(dry_run=...)`: cursor-based one-shot check (ideal for `/schedule` or cron).
   - `manage_signal_watcher(action="start"|"stop"|"status"|"reset_cursor", poll_interval_seconds=3.0)`: live background polling watcher.
 
-## 5. Sending Messages (`signal-cli`)
+## 5. Multi-Account Profiles & Labels (`accounts.json`)
 
-- `signal_send_status()` -> `link_signal_device(open_browser=True)` -> `sync_signal_account()` -> `send_signal_message(recipient, message, attachments=[...], dry_run=...)`.
-- Always confirm recipient, message text, and attachments with the user before sending (`dry_run=False`).
+Supports multiple linked `signal-cli` phone numbers and multiple local Signal Desktop profile directories (metadata only in `~/.roshi-signal-mcp/accounts.json`, `0600` on POSIX — never stores DB encryption keys or `auth.json`):
+
+- **Inspect accounts**: `list_accounts()` lists all registered profiles, labels, default account, active env var, and discovered `signal-cli` linked numbers.
+- **Manage profiles**: `manage_accounts(action="list"|"add"|"set_default"|"add_label"|"remove_label"|"remove", account=..., phone=..., signal_desktop_dir=..., label=..., notes=..., make_default=...)`.
+- **Route by alias, phone, or label**: pass `account="work"` (case-insensitive alias, phone, or custom label) to `list_conversations`, `get_messages`, `search_messages`, `export_conversation`, `resume_export`, `extract_attachment`, `sync_signal_account`, or `send_signal_message`.
+- **Env selection**: when `account` is omitted, resolves `SIGNAL_ACCOUNT` → `ROSHI_ACCOUNT` → `AGY_ACCOUNT` → registered `default_account`.
+- **CLI parity**: `python -m signal_mcp.cli accounts list|add|default|label|unlabel|remove` and `--account <alias|label|phone>` on `list`, `search`, `messages`, `export`, `sync`, and `send`.
+
+## 6. Sending Messages (`signal-cli`)
+
+- `signal_send_status()` -> `link_signal_device(open_browser=True)` -> `sync_signal_account(account=...)` -> `send_signal_message(recipient, message, attachments=[...], account=..., dry_run=...)`.
+- Always confirm recipient, account, message text, and attachments with the user before sending (`dry_run=False`).
 
 <!-- ROSHI-ECOSYSTEM-INTEGRATION -->
 <!-- ROSHI-AGENT-BOARD-HERMES-V2 -->

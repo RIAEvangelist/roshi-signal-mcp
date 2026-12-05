@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "roshi-signal-mcp"
-version = "0.2.1"
+version = "0.3.0"
 description = "Roshi's Signal MCP — Local-only Signal Desktop 7.x/8.x MCP server, Antigravity/Claude/Codex plugin, and CLI for search, crash-safe media export, lockable ignore lists & redaction, watch triggers, and optional sending"
 readme = "README.md"
 license = "MIT"

@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://riaevangelist.github.io/roshi-signal-mcp/"><strong>Documentation site</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.2.0"><strong>GitHub v0.2.0</strong></a>
+  <a href="https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.3.0"><strong>GitHub v0.3.0</strong></a>
   &nbsp;&middot;&nbsp;
   <a href="https://pypi.org/project/roshi-signal-mcp/"><strong>PyPI (<code>uvx</code>)</strong></a>
   &nbsp;&middot;&nbsp;
@@ -29,6 +29,8 @@
   <a href="#works-with-every-major-ai">Supported AIs</a>
   &nbsp;&middot;&nbsp;
   <a href="#capabilities-at-a-glance">Capabilities</a>
+  &nbsp;&middot;&nbsp;
+  <a href="#multi-account-profiles-and-labels">Multi-account</a>
   &nbsp;&middot;&nbsp;
   <a href="#direct-search-and-date-ranges">Search &amp; dates</a>
   &nbsp;&middot;&nbsp;
@@ -51,21 +53,21 @@
 [![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.RIAEvangelist%2Froshi--signal--mcp-12d9c4?logo=modelcontextprotocol&logoColor=white)](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp)
 [![Glama MCP Server](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp/badges/score.svg)](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp)
 [![MCP.so Directory](https://img.shields.io/badge/MCP.so-listed-3A76F0)](https://mcp.so/servers/roshi-mcp-server)
-[![GitHub Release](https://img.shields.io/github/v/release/RIAEvangelist/roshi-signal-mcp?color=3A76F0&logo=github&logoColor=white)](https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.2.0)
+[![GitHub Release](https://img.shields.io/github/v/release/RIAEvangelist/roshi-signal-mcp?color=3A76F0&logo=github&logoColor=white)](https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.3.0)
 
 [![Google Antigravity](https://img.shields.io/badge/Antigravity-plugin-12d9c4?logo=google&logoColor=white)](#install-in-seconds)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-12d9c4?logo=anthropic&logoColor=white)](#works-with-every-major-ai)
 [![OpenAI Codex](https://img.shields.io/badge/OpenAI%20Codex-plugin-12d9c4?logo=openai&logoColor=white)](#works-with-every-major-ai)
 [![Python 3.10+](https://img.shields.io/badge/python-%3E%3D3.10-3A76F0?logo=python&logoColor=white)](#install-in-seconds)
 [![Platforms: Windows, macOS, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-3A76F0)](#install-in-seconds)
-[![Unit tests](https://img.shields.io/badge/tests-6%20passing-12d9c4)](#verification)
+[![Unit tests](https://img.shields.io/badge/tests-14%20passing-12d9c4)](#verification)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5A623)](./LICENSE)
 
 ---
 
 ## Install in seconds
 
-> **Published & installable everywhere:** [PyPI (`uvx roshi-signal-mcp`)](https://pypi.org/project/roshi-signal-mcp/) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp) · [Glama (Try in Browser / Deploy)](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp) · [MCP.so](https://mcp.so/servers/roshi-mcp-server) · [GitHub Releases](https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.2.0)
+> **Published & installable everywhere:** [PyPI (`uvx roshi-signal-mcp`)](https://pypi.org/project/roshi-signal-mcp/) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp) · [Glama (Try in Browser / Deploy)](https://glama.ai/mcp/servers/RIAEvangelist/roshi-signal-mcp) · [MCP.so](https://mcp.so/servers/roshi-mcp-server) · [GitHub Releases](https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.3.0)
 
 ### Antigravity (one command)
 
@@ -73,7 +75,7 @@
 agy plugin install RIAEvangelist/roshi-signal-mcp
 ```
 
-Installs the full bundle automatically—**all 21 MCP tools**, the **`roshi-signal-mcp` skill**, and the **bundled safety rules**—and bootstraps an isolated Python environment on first run via [`bootstrap_mcp.py`](./bootstrap_mcp.py).
+Installs the full bundle automatically—**all 23 MCP tools**, the **`roshi-signal-mcp` skill**, and the **bundled safety rules**—and bootstraps an isolated Python environment on first run via [`bootstrap_mcp.py`](./bootstrap_mcp.py).
 
 On Windows, if you cloned the repo locally (or want to also install native `signal-cli` in WSL2 for sending messages):
 
@@ -89,7 +91,7 @@ cd roshi-signal-mcp
 
 ## Works with every major AI
 
-Because **Roshi's Signal MCP** speaks the open **Model Context Protocol (MCP 2.x over stdio)**, the exact same 21 tools, ignore lists, redaction rules, and watch triggers work across every major AI coding and desktop assistant—plus standalone from your terminal with no AI at all.
+Because **Roshi's Signal MCP** speaks the open **Model Context Protocol (MCP 2.x over stdio)**, the exact same 23 tools, multi-account profiles, ignore lists, redaction rules, and watch triggers work across every major AI coding and desktop assistant—plus standalone from your terminal with no AI at all.
 
 | AI Client / Environment | Integration Type | Setup |
 | --- | --- | --- |
@@ -190,7 +192,19 @@ On first launch, [`bootstrap_mcp.py`](./bootstrap_mcp.py) creates an isolated ve
 | Block sensitive chats, people, keywords, or regexes from ever being read, exported, watched, or messaged | [`manage_ignore_list`](#privacy-ignore-list-and-redaction), `policy lock` |
 | Redact SSNs, cards, emails, phones, API keys, and custom terms across reads, exports, and filenames | [`manage_redaction_rules`](#privacy-ignore-list-and-redaction), [`test_redaction`](#mcp-tool-surface) |
 | Trigger auto-replies, incremental exports, Antigravity tasks, or Codex/CLI commands on incoming Signal messages | [`add_watch_rule`](#watch-and-trigger-automation), [`manage_signal_watcher`](#mcp-tool-surface) |
+| Manage multiple Signal Desktop profile directories and linked `signal-cli` numbers with custom labels (`work`, `personal`) and default switching | [`list_accounts`](#multi-account-profiles-and-labels), [`manage_accounts`](#mcp-tool-surface) |
 | Link `signal-cli` via browser QR code and send text or local file attachments by conversation name | [`link_signal_device`](#sending-messages-optional), [`send_signal_message`](#mcp-tool-surface) |
+
+---
+
+## Multi-account profiles and labels
+
+Manage multiple linked **`signal-cli` phone numbers** and multiple local **Signal Desktop profile directories** (e.g. `personal` and `work`) without duplicating configuration or leaking credentials:
+
+- **Non-secret local registry**: stored atomically at `~/.roshi-signal-mcp/accounts.json` (`ROSHI_SIGNAL_STATE_DIR` override; `0600` on POSIX). Never stores Signal Desktop SQLCipher keys, attachment keys, or an `auth.json`.
+- **Flexible case-insensitive lookup**: pass an **alias**, **E.164 phone number** (`+1...`), or **custom label** (e.g. `work`, `personal`, `oncall`) to `account=...` on `list_conversations`, `get_messages`, `search_messages`, `export_conversation`, `resume_export`, `extract_attachment`, `sync_signal_account`, and `send_signal_message`.
+- **Environment selection precedence**: when `account` is omitted, checks `SIGNAL_ACCOUNT` → `ROSHI_ACCOUNT` → `AGY_ACCOUNT` → registered `default_account` → OS default Signal Desktop directory / first linked `signal-cli` account.
+- **Cross-host CLI parity**: manage profiles identically from Antigravity, Hermes, Codex, Claude Code, or any shell with `python -m signal_mcp.cli accounts ...` (or `.\signal-cli-tool.ps1 accounts ...`).
 
 ---
 
@@ -286,16 +300,18 @@ Reading, searching, exporting, privacy filtering, and watching require **only Si
 
 ## MCP tool surface
 
-All **21 tools** are exposed over standard MCP stdio (`server.py`):
+All **23 tools** are exposed over standard MCP stdio (`server.py`):
 
 | Category | Tool | Purpose |
 | --- | --- | --- |
-| **Read & Search** | `list_conversations` | List/filter non-ignored Signal Desktop chats & groups with message and local media counts |
-| | `get_messages` | Read messages from a chat with inclusive date range (`since`/`until`), `has_media`, and search |
-| | `search_messages` | Search directly in SQLite with date range, sender, media, regex, pagination, and `±N` context |
-| | `extract_attachment` | Decrypt a single attachment by `message_id` to disk for direct inspection |
-| **Export & Resume** | `export_conversation` | Export messages + decrypted media to JSON, Markdown, and a searchable HTML gallery |
-| | `resume_export` | Recover interrupted exports, repair missing/corrupt files, and backfill newly downloaded media |
+| **Accounts** | `list_accounts` | List registered Signal account profiles, labels, defaults, active env selection, and linked `signal-cli` numbers |
+| | `manage_accounts` | Add/update profiles (phone & custom Signal Desktop dir), switch default, add/remove labels, or remove profiles |
+| **Read & Search** | `list_conversations` | List/filter non-ignored Signal Desktop chats & groups with message and local media counts (optional `account`) |
+| | `get_messages` | Read messages from a chat with inclusive date range (`since`/`until`), `has_media`, and search (optional `account`) |
+| | `search_messages` | Search directly in SQLite with date range, sender, media, regex, pagination, and `±N` context (optional `account`) |
+| | `extract_attachment` | Decrypt a single attachment by `message_id` to disk for direct inspection (optional `account`) |
+| **Export & Resume** | `export_conversation` | Export messages + decrypted media to JSON, Markdown, and a searchable HTML gallery (optional `account`) |
+| | `resume_export` | Recover interrupted exports, repair missing/corrupt files, and backfill newly downloaded media (optional `account`) |
 | **Privacy Policy** | `get_privacy_policy` | Inspect active ignore lists, redaction presets/rules, lock status, and policy path |
 | | `manage_ignore_list` | Add/remove ignored conversations, senders, keywords, or regexes (respects CLI lock) |
 | | `manage_redaction_rules` | Toggle presets, literal terms, regexes, and `block_media_on_redacted` (respects CLI lock) |
@@ -319,7 +335,19 @@ All **21 tools** are exposed over standard MCP stdio (`server.py`):
 Run commands on Windows with `.\signal-cli-tool.ps1 <command>` (or cross-platform with `python -m signal_mcp.cli <command>`):
 
 ```powershell
-# List chats
+# Register & label multiple Signal accounts (cross-platform: `python -m signal_mcp.cli accounts ...`)
+.\signal-cli-tool.ps1 accounts add personal --phone "+15551112222" --label home --default
+.\signal-cli-tool.ps1 accounts add work --phone "+15553334444" --signal-dir "$HOME\SignalWork" --label office
+.\signal-cli-tool.ps1 accounts label work oncall
+.\signal-cli-tool.ps1 accounts list
+.\signal-cli-tool.ps1 accounts default office
+
+# Route reads, sync, and sends by alias or label (or set SIGNAL_ACCOUNT / ROSHI_ACCOUNT / AGY_ACCOUNT)
+.\signal-cli-tool.ps1 list --account office --search "Standup"
+.\signal-cli-tool.ps1 sync --account office
+.\signal-cli-tool.ps1 send "Engineering Standup" "Hello!" --account office --dry-run
+
+# List chats (default account)
 .\signal-cli-tool.ps1 list --search "Family"
 
 # Search directly with date range, sender filter, and ±2 context messages
@@ -352,7 +380,7 @@ Run commands on Windows with `.\signal-cli-tool.ps1 <command>` (or cross-platfor
 ## Storage, security, and trust boundary
 
 - **100% local execution**: Signal Desktop reading, SQLCipher decryption, attachment decryption, ignore-list filtering, and redaction run locally under your OS user session. Database keys (`encryptedKey` / SQLCipher hex key) and attachment `localKey` values stay in memory only and are never written to logs, exports, or config files.
-- **External state paths**: user exports default to `~/SignalExports/` (override via `SIGNAL_EXPORT_DIR`), privacy policies and watch state live in `~/.roshi-signal-mcp/` (override via `ROSHI_SIGNAL_STATE_DIR`), and `signal-cli` keys remain in `signal-cli`'s own data directory—keeping the plugin repository free of personal data.
+- **External state paths**: user exports default to `~/SignalExports/` (override via `SIGNAL_EXPORT_DIR`), privacy policies, account profiles (`accounts.json`, `0600` on POSIX, metadata only), and watch state live in `~/.roshi-signal-mcp/` (override via `ROSHI_SIGNAL_STATE_DIR`), and `signal-cli` keys remain in `signal-cli`'s own data directory—keeping the plugin repository free of personal data.
 - **Unencrypted exports**: exported `messages.json`, `chat.md`, `index.html`, and `media/` files are plaintext on disk once exported; store them in an appropriately protected folder.
 - **Revocable sending**: `signal-cli` operates as a standard Signal linked device and can be unlinked at any time from **Signal → Settings → Linked Devices**. The bundled plugin safety rules ([`rules/AGENTS.md`](./rules/AGENTS.md)) instruct agents to confirm recipient, text, and attachments before sending and never attempt to bypass ignore-list errors.
 
@@ -363,17 +391,20 @@ Run commands on Windows with `.\signal-cli-tool.ps1 <command>` (or cross-platfor
 The test suite uses an isolated temporary SQLCipher profile and never touches your real Signal Desktop data or `~/.roshi-signal-mcp/` configuration:
 
 ```powershell
+pytest -v
+# or standard library:
 python -m unittest discover -s tests -v
 ```
 
-Current automated suite (`6` tests in [`tests/test_privacy_and_watch.py`](./tests/test_privacy_and_watch.py)) verifies:
+Current automated suite (`14` tests across [`tests/test_privacy_and_watch.py`](./tests/test_privacy_and_watch.py) and [`tests/test_accounts.py`](./tests/test_accounts.py)) verifies:
 
-1. Ignore-list enforcement across `list_conversations`, `get_messages`, `search_messages`, `extract_attachment`, `send_message`, and `add_watch_rule`.
-2. Text/metadata redaction presets (including Luhn card validation and SSN/ITIN), custom terms/regexes, export leak checks (JSON, Markdown, HTML, media filenames), anti-oracle search behavior, and optional `blockMediaOnRedactedMessage`.
-3. CLI policy lock enforcement preventing MCP-level weakening while still allowing stricter additions.
-4. Watch rule matching, loop protection (`includeOutgoing=False`), deduplication, and redacted command payloads.
-5. Direct search filters (`since`/`until` inclusive end-of-day, `sender`, `has_media`, `regex`, `context_messages`).
-6. Crash-safe `resume_export` recovery of `.part` leftovers, deleted media files, and backfilled newly downloaded attachments.
+1. Multi-account registry CRUD, case-insensitive lookup (alias/phone/label), env precedence (`SIGNAL_ACCOUNT` > `ROSHI_ACCOUNT` > `AGY_ACCOUNT` > default), non-secret persistence (DB keys stripped), multi-profile MCP routing, `signal-cli` sender/sync resolution, and CLI parity.
+2. Ignore-list enforcement across `list_conversations`, `get_messages`, `search_messages`, `extract_attachment`, `send_message`, and `add_watch_rule`.
+3. Text/metadata redaction presets (including Luhn card validation and SSN/ITIN), custom terms/regexes, export leak checks (JSON, Markdown, HTML, media filenames), anti-oracle search behavior, and optional `blockMediaOnRedactedMessage`.
+4. CLI policy lock enforcement preventing MCP-level weakening while still allowing stricter additions.
+5. Watch rule matching, loop protection (`includeOutgoing=False`), deduplication, and redacted command payloads.
+6. Direct search filters (`since`/`until` inclusive end-of-day, `sender`, `has_media`, `regex`, `context_messages`).
+7. Crash-safe `resume_export` recovery of `.part` leftovers, deleted media files, and backfilled newly downloaded attachments.
 
 ---
 

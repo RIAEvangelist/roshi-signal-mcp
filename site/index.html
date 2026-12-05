@@ -40,7 +40,7 @@
     <div class="header-inner" data-header-inner>
       <a class="site-brand" href="#top" aria-current="page">
         <img src="assets/logo.png" alt="" width="34" height="34">
-        <span><strong>Roshi's Signal MCP</strong><small>v0.2.0 · MCP 2.x</small></span>
+        <span><strong>Roshi's Signal MCP</strong><small>v0.3.0 · MCP 2.x</small></span>
       </a>
 
       <nav class="site-nav" aria-label="Primary">
@@ -61,7 +61,7 @@
           <li><a href="#capabilities">Capabilities</a></li>
           <li><a href="#privacy">Privacy &amp; Redaction</a></li>
           <li><a href="#watch">Watch &amp; Triggers</a></li>
-          <li><a href="#tools">21 MCP Tools</a></li>
+          <li><a href="#tools">23 MCP Tools</a></li>
           <li><a href="#security">Security</a></li>
           <li><a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></li>
         </ul>
@@ -89,11 +89,12 @@
         </p>
 
         <div class="badge-row" aria-label="Project metadata">
-          <span class="pill pill-blue">v0.2.0</span>
+          <span class="pill pill-blue">v0.3.0</span>
           <span class="pill pill-cyan">Python &ge; 3.10</span>
-          <span class="pill pill-cyan">21 MCP Tools</span>
+          <span class="pill pill-cyan">23 MCP Tools</span>
+          <span class="pill pill-blue">Multi-Account Profiles</span>
           <span class="pill pill-blue">Windows · macOS · Linux</span>
-          <span class="pill pill-cyan">6/6 Unit Tests Passing</span>
+          <span class="pill pill-cyan">14/14 Unit Tests Passing</span>
           <span class="pill pill-gold">MIT License</span>
         </div>
 
@@ -118,9 +119,9 @@
             <span><strong>MCP.so</strong><small>Directory Listing</small></span>
           </a>
 
-          <a class="registry-badge badge-github" href="https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.2.0" target="_blank" rel="noreferrer">
+          <a class="registry-badge badge-github" href="https://github.com/RIAEvangelist/roshi-signal-mcp/releases/tag/v0.3.0" target="_blank" rel="noreferrer">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.72 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.42.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.26 10.26 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"/></svg>
-            <span><strong>GitHub</strong><small>v0.2.0 Source &amp; Release</small></span>
+            <span><strong>GitHub</strong><small>v0.3.0 Source &amp; Release</small></span>
           </a>
 
           <a class="registry-badge badge-clients" href="#ai-clients">
@@ -135,7 +136,7 @@
           <p class="eyebrow">Install in seconds</p>
           <h2>Start with one command in Antigravity</h2>
           <p>
-            Installs the plugin manifest, all 21 MCP tools, the guided <code>roshi-signal-mcp</code> skill, and built-in safety rules. On first run, <code>bootstrap_mcp.py</code> creates an isolated venv automatically.
+            Installs the plugin manifest, all 23 MCP tools, the guided <code>roshi-signal-mcp</code> skill, and built-in safety rules. On first run, <code>bootstrap_mcp.py</code> creates an isolated venv automatically.
           </p>
         </div>
 
@@ -268,7 +269,8 @@ cd roshi-signal-mcp
               <p>Run exports, searches, redaction locks, watch daemons, and QR linking straight from your shell:</p>
               <div class="code-card">
                 <div class="code-bar"><span>PowerShell</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
-                <pre><code>.\signal-cli-tool.ps1 search "invoice" --since 2026-06-01 --until 2026-06-30 --context 2
+                <pre><code>.\signal-cli-tool.ps1 accounts add work --phone "+15553334444" --signal-dir "$HOME\SignalWork" --label office
+.\signal-cli-tool.ps1 search "invoice" --account office --since 2026-06-01 --until 2026-06-30 --context 2
 .\signal-cli-tool.ps1 export "Family Chat" --since 2026-01-01 --until 2026-06-30
 .\signal-cli-tool.ps1 resume-export "$HOME\SignalExports\Family_Chat" --expand-until-to-now
 .\signal-cli-tool.ps1 link --open --wait</code></pre>
@@ -310,6 +312,12 @@ cd roshi-signal-mcp
           <span class="card-kicker">04 · Watch &amp; Send</span>
           <h3>Declarative triggers &amp; linked-device send</h3>
           <p>Define rules in plain English: when a message matches a person, group, keyword, regex, or photo, automatically reply on Signal, incrementally export media, launch an Antigravity conversation, or run a CLI command like <code>codex exec</code>. Pair <code>signal-cli</code> with one browser QR scan.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="card-kicker">05 · Multi-Account Registry</span>
+          <h3>Multiple profiles, labels &amp; env routing</h3>
+          <p>Register multiple linked <code>signal-cli</code> numbers and local Signal Desktop profile directories in <code>~/.roshi-signal-mcp/accounts.json</code> (metadata only, never DB keys). Route any MCP tool or CLI command by alias, phone, custom label (<code>work</code>, <code>personal</code>), or <code>SIGNAL_ACCOUNT</code> / <code>ROSHI_ACCOUNT</code> / <code>AGY_ACCOUNT</code>.</p>
         </article>
       </div>
     </section>
@@ -440,17 +448,18 @@ cd roshi-signal-mcp
     <section id="tools" class="section-shell" aria-labelledby="tools-title">
       <div class="section-heading">
         <p class="eyebrow">Complete public MCP contract</p>
-        <h2 id="tools-title">All 21 MCP tools</h2>
+        <h2 id="tools-title">All 23 MCP tools</h2>
         <p>Filter the live MCP tool catalog by category or keyword.</p>
       </div>
 
       <div class="tool-controls">
         <label class="search-field">
           <span class="visually-hidden">Filter MCP tools</span>
-          <input type="search" id="tool-search" placeholder="Filter tools (e.g. redact, resume, watch, search)...">
+          <input type="search" id="tool-search" placeholder="Filter tools (e.g. account, redact, resume, watch, search)...">
         </label>
         <div class="filter-pills" role="group" aria-label="Filter by category">
-          <button type="button" class="filter-btn is-active" data-cat="all">All (21)</button>
+          <button type="button" class="filter-btn is-active" data-cat="all">All (23)</button>
+          <button type="button" class="filter-btn" data-cat="Accounts">Accounts</button>
           <button type="button" class="filter-btn" data-cat="Read & Search">Read &amp; Search</button>
           <button type="button" class="filter-btn" data-cat="Export & Resume">Export &amp; Resume</button>
           <button type="button" class="filter-btn" data-cat="Privacy Policy">Privacy Policy</button>
@@ -461,7 +470,7 @@ cd roshi-signal-mcp
 
       <div tabindex="0" role="region" aria-labelledby="tools-table-caption" class="table-wrapper">
         <table class="responsive-table tools-table">
-          <caption id="tools-table-caption">Roshi's Signal MCP 21-tool reference</caption>
+          <caption id="tools-table-caption">Roshi's Signal MCP 23-tool reference</caption>
           <thead>
             <tr>
               <th scope="col">Tool</th>
@@ -470,7 +479,9 @@ cd roshi-signal-mcp
             </tr>
           </thead>
           <tbody id="tools-tbody">
-            <tr data-cat="Read & Search"><th scope="row"><code>list_conversations</code></th><td>Read &amp; Search</td><td>List/filter non-ignored Signal Desktop chats &amp; groups with message and local media counts.</td></tr>
+            <tr data-cat="Accounts"><th scope="row"><code>list_accounts</code></th><td>Accounts</td><td>List registered Signal account profiles (aliases, phone numbers, custom Desktop dirs, labels, defaults) and discovered <code>signal-cli</code> accounts.</td></tr>
+            <tr data-cat="Accounts"><th scope="row"><code>manage_accounts</code></th><td>Accounts</td><td>Add/update Signal profiles, switch default account, add/remove custom labels, or remove profiles in <code>~/.roshi-signal-mcp/accounts.json</code>.</td></tr>
+            <tr data-cat="Read & Search"><th scope="row"><code>list_conversations</code></th><td>Read &amp; Search</td><td>List/filter non-ignored Signal Desktop chats &amp; groups with message and local media counts (supports optional <code>account</code>).</td></tr>
             <tr data-cat="Read & Search"><th scope="row"><code>get_messages</code></th><td>Read &amp; Search</td><td>Read messages from a chat with inclusive <code>since</code>/<code>until</code> date ranges, <code>has_media</code>, and text filter.</td></tr>
             <tr data-cat="Read & Search"><th scope="row"><code>search_messages</code></th><td>Read &amp; Search</td><td>Direct SQLite search with date range, sender, media, regex, pagination, and <code>±N</code> surrounding context.</td></tr>
             <tr data-cat="Read & Search"><th scope="row"><code>extract_attachment</code></th><td>Read &amp; Search</td><td>Decrypt a single attachment by <code>message_id</code> to disk for direct inspection.</td></tr>
@@ -513,7 +524,7 @@ cd roshi-signal-mcp
         <article class="feature-card">
           <h3>Automated verification</h3>
           <p>
-            The isolated unit test suite (<code>tests/test_privacy_and_watch.py</code>) uses a synthetic SQLCipher profile and verifies ignore-list blocking across every surface, Luhn &amp; SSN/ITIN redaction, anti-oracle search, CLI policy locks, watch trigger dedup/loop protection, inclusive date search with context, and crash-safe <code>resume_export</code> backfill.
+            The isolated unit test suite (<code>tests/test_privacy_and_watch.py</code> &amp; <code>tests/test_accounts.py</code>) uses synthetic SQLCipher profiles to verify multi-account routing, env precedence, CLI parity, ignore-list blocking across every surface, Luhn &amp; SSN/ITIN redaction, anti-oracle search, CLI policy locks, watch trigger dedup/loop protection, inclusive date search with context, and crash-safe <code>resume_export</code> backfill.
           </p>
           <div class="code-card">
             <div class="code-bar"><span>Run tests</span><button type="button" class="copy-btn" data-copy-button>Copy</button></div>
@@ -526,7 +537,7 @@ cd roshi-signal-mcp
   </main>
 
   <footer class="site-footer section-shell">
-    <p><strong>Roshi's Signal MCP</strong> (<code>roshi-signal-mcp</code> v0.2.0) · MIT License · Local-first Signal Desktop Plugin &amp; MCP Server.</p>
+    <p><strong>Roshi's Signal MCP</strong> (<code>roshi-signal-mcp</code> v0.3.0) · MIT License · Local-first Signal Desktop Plugin &amp; MCP Server.</p>
     <p class="footer-links">
       <a href="https://pypi.org/project/roshi-signal-mcp/" target="_blank" rel="noreferrer">PyPI</a> ·
       <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">Official MCP Registry</a> ·

@@ -11,11 +11,13 @@ Capabilities:
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
+from .accounts import SignalAccountStore
 from .desktop_db import SignalDesktopDB, strip_internal_fields
 from .exporter import export_conversation as run_export
 from .exporter import resume_export as run_resume_export
@@ -24,18 +26,157 @@ from .sender import SignalSender
 from .watcher import WatchEngine
 
 policy = PrivacyPolicy()
+account_store = SignalAccountStore()
 db = SignalDesktopDB(policy=policy)
-sender = SignalSender(desktop_db=db)
+sender = SignalSender(desktop_db=db, account_store=account_store)
 watcher = WatchEngine(db=db, sender=sender, policy=policy)
+_db_cache: dict[Path, SignalDesktopDB] = {}
+
+
+def _get_db(account: str | None = None) -> SignalDesktopDB:
+    """Resolve the SignalDesktopDB instance for an optional account alias, phone, or label."""
+    resolved_dir = account_store.resolve_desktop_dir(account)
+    if resolved_dir is None:
+        return db
+    norm = resolved_dir.resolve()
+    if norm == db.signal_dir.resolve():
+        return db
+    cached = _db_cache.get(norm)
+    if cached is None:
+        cached = SignalDesktopDB(signal_dir=resolved_dir, policy=policy)
+        _db_cache[norm] = cached
+    return cached
 
 mcp = MCPServer(
     name="roshi-signal-mcp",
     instructions=(
         "Read, search, and export Signal Desktop conversations and decrypted media attachments "
-        "(live, read-only), enforce ignore lists and text redaction policies, watch for incoming "
+        "(live, read-only), manage multiple Signal Desktop profiles and signal-cli accounts with "
+        "aliases/labels, enforce ignore lists and text redaction policies, watch for incoming "
         "Signal messages with trigger rules, and send Signal messages/media via linked signal-cli."
     ),
 )
+
+
+# ----------------------------------------------------------------------
+# Multi-Account Registry (Profiles, Labels & Defaults)
+# ----------------------------------------------------------------------
+
+
+@mcp.tool(
+    title="List Signal Accounts",
+    description=(
+        "List all registered Signal account profiles (aliases, signal-cli phone numbers, "
+        "custom Signal Desktop profile directories, custom labels, and default selection), "
+        "cross-referenced with linked signal-cli accounts when signal-cli is installed."
+    ),
+    annotations=ToolAnnotations(
+        title="List Signal Accounts",
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
+)
+def list_accounts() -> dict[str, Any]:
+    """Return registered Signal account profiles, active env selection, and linked signal-cli accounts."""
+    discovered: list[str] | None = None
+    try:
+        discovered = sender.list_accounts()
+    except Exception:
+        discovered = None
+    return account_store.list_accounts(discovered_cli_accounts=discovered)
+
+
+@mcp.tool(
+    title="Manage Signal Accounts",
+    description=(
+        "Register, label, switch default, or remove Signal account profiles (supporting multiple "
+        "signal-cli linked phone numbers and multiple local Signal Desktop profile directories). "
+        "Stores non-secret metadata only (~/.roshi-signal-mcp/accounts.json); never stores DB keys."
+    ),
+    annotations=ToolAnnotations(
+        title="Manage Signal Accounts",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
+)
+def manage_accounts(
+    action: str = "list",
+    account: str | None = None,
+    phone: str | None = None,
+    signal_desktop_dir: str | None = None,
+    label: str | None = None,
+    notes: str | None = None,
+    make_default: bool = False,
+) -> dict[str, Any]:
+    """Manage named Signal account profiles, labels, and default selection.
+
+    Args:
+        action: One of 'list', 'add', 'set_default', 'add_label', 'remove_label', 'remove'.
+        account: Profile alias (for 'add') or alias/phone/label selector (for other actions).
+        phone: Optional E.164 phone number (+1...) for signal-cli sending/syncing.
+        signal_desktop_dir: Optional custom Signal Desktop profile directory path.
+        label: Optional custom label (e.g. 'work', 'personal') for 'add', 'add_label', or 'remove_label'.
+        notes: Optional human-readable notes for 'add'.
+        make_default: If True on 'add', set this account as the default account.
+    """
+    act = action.strip().lower()
+    if act == "list":
+        return list_accounts()
+    if act == "add":
+        if not account or not account.strip():
+            raise ValueError("Provide 'account' (profile alias) for action='add'.")
+        prof = account_store.upsert_account(
+            alias=account,
+            phone=phone,
+            signal_desktop_dir=signal_desktop_dir,
+            labels=[label] if label else None,
+            notes=notes,
+            make_default=make_default,
+        )
+        return {
+            "action": "add",
+            "account": prof.to_dict(),
+            "default_account": account_store.default_account,
+        }
+    if act == "set_default":
+        if not account or not account.strip():
+            raise ValueError("Provide 'account' (alias, phone, or label) for action='set_default'.")
+        prof = account_store.set_default_account(account)
+        return {
+            "action": "set_default",
+            "account": prof.to_dict(),
+            "default_account": account_store.default_account,
+        }
+    if act == "add_label":
+        if not account or not account.strip() or not label or not label.strip():
+            raise ValueError("Provide both 'account' and 'label' for action='add_label'.")
+        prof = account_store.add_label(account, label)
+        return {
+            "action": "add_label",
+            "account": prof.to_dict(),
+            "default_account": account_store.default_account,
+        }
+    if act == "remove_label":
+        if not account or not account.strip() or not label or not label.strip():
+            raise ValueError("Provide both 'account' and 'label' for action='remove_label'.")
+        prof = account_store.remove_label(account, label)
+        return {
+            "action": "remove_label",
+            "account": prof.to_dict(),
+            "default_account": account_store.default_account,
+        }
+    if act == "remove":
+        if not account or not account.strip():
+            raise ValueError("Provide 'account' (alias, phone, or label) for action='remove'.")
+        res = account_store.remove_account(account)
+        return {"action": "remove", **res}
+    raise ValueError(
+        "Invalid action. Use 'list', 'add', 'set_default', 'add_label', 'remove_label', or 'remove'."
+    )
 
 
 # ----------------------------------------------------------------------
@@ -61,6 +202,7 @@ def list_conversations(
     search: str | None = None,
     conv_type: str | None = None,
     limit: int = 50,
+    account: str | None = None,
 ) -> list[dict[str, Any]]:
     """List conversations from Signal Desktop (automatically omits ignored conversations).
 
@@ -68,8 +210,9 @@ def list_conversations(
         search: Optional case-insensitive filter matched against chat name, phone number, or ID.
         conv_type: Optional filter: 'group' or 'private'.
         limit: Max conversations to return (default 50).
+        account: Optional account alias, phone, or label to select a Signal Desktop profile.
     """
-    return db.list_conversations(search=search, conv_type=conv_type, limit=limit)
+    return _get_db(account).list_conversations(search=search, conv_type=conv_type, limit=limit)
 
 
 @mcp.tool(
@@ -94,6 +237,7 @@ def get_messages(
     has_media: bool = False,
     search: str | None = None,
     ascending: bool = False,
+    account: str | None = None,
 ) -> dict[str, Any]:
     """Read messages from a conversation.
 
@@ -105,8 +249,9 @@ def get_messages(
         has_media: If True, only return messages that have media/file attachments.
         search: Optional case-insensitive substring filter on message body/captions/filenames.
         ascending: If True, oldest-first; otherwise newest-first (default False).
+        account: Optional account alias, phone, or label to select a Signal Desktop profile.
     """
-    result = db.get_messages(
+    result = _get_db(account).get_messages(
         conversation=conversation,
         limit=limit,
         since=since,
@@ -145,6 +290,7 @@ def search_messages(
     regex: bool = False,
     context_messages: int = 0,
     offset: int = 0,
+    account: str | None = None,
 ) -> list[dict[str, Any]]:
     """Search message text, captions, and attachment filenames with rich filters.
 
@@ -159,8 +305,9 @@ def search_messages(
         regex: If True, treat query as a regular expression.
         context_messages: Number of surrounding messages before & after each hit (0-10, default 0).
         offset: Pagination offset (default 0).
+        account: Optional account alias, phone, or label to select a Signal Desktop profile.
     """
-    return db.search_messages(
+    return _get_db(account).search_messages(
         query=query,
         conversation=conversation,
         limit=limit,
@@ -198,6 +345,7 @@ def export_conversation(
     media_only: bool = False,
     formats: list[str] | None = None,
     skip_existing: bool = True,
+    account: str | None = None,
 ) -> dict[str, Any]:
     """Export messages and decrypted media for a conversation.
 
@@ -210,9 +358,10 @@ def export_conversation(
         media_only: Only export messages that contain attachments (default False).
         formats: Output transcript formats; default ['json', 'markdown', 'html'].
         skip_existing: Skip already-exported media files for fast incremental runs (default True).
+        account: Optional account alias, phone, or label to select a Signal Desktop profile.
     """
     return run_export(
-        db=db,
+        db=_get_db(account),
         conversation=conversation,
         output_dir=output_dir,
         since=since,
@@ -244,6 +393,7 @@ def resume_export(
     since: str | None = None,
     until: str | None = None,
     expand_until_to_now: bool = False,
+    account: str | None = None,
 ) -> dict[str, Any]:
     """Resume, repair, or backfill an existing Signal export folder.
 
@@ -252,9 +402,10 @@ def resume_export(
         since: Optional override for start date filter (defaults to saved manifest option).
         until: Optional override for end date filter (defaults to saved manifest option).
         expand_until_to_now: If True, clear any saved `until` cap so newly arrived messages are included.
+        account: Optional account alias, phone, or label to select a Signal Desktop profile.
     """
     return run_resume_export(
-        db=db,
+        db=_get_db(account),
         output_dir=output_dir,
         since=since,
         until=until,
@@ -280,6 +431,7 @@ def extract_attachment(
     message_id: str,
     attachment_index: int = 0,
     output_path: str | None = None,
+    account: str | None = None,
 ) -> dict[str, Any]:
     """Decrypt a single message attachment to disk.
 
@@ -287,8 +439,9 @@ def extract_attachment(
         message_id: The Signal message ID returned by get_messages or search_messages.
         attachment_index: Zero-based attachment index within the message (default 0).
         output_path: Optional destination file or directory path (defaults to temp folder).
+        account: Optional account alias, phone, or label to select a Signal Desktop profile.
     """
-    return db.extract_attachment(
+    return _get_db(account).extract_attachment(
         message_id=message_id,
         attachment_index=attachment_index,
         output_path=output_path,
@@ -738,7 +891,13 @@ def link_signal_device(
     ),
 )
 def sync_signal_account(account: str | None = None, receive_timeout: int = 3) -> dict[str, Any]:
-    """Run sendSyncRequest + receive on signal-cli to populate group and contact metadata."""
+    """Run sendSyncRequest + receive on signal-cli to populate group and contact metadata.
+
+    Args:
+        account: Optional account alias, custom label, or E.164 phone number (+1...).
+            Defaults to SIGNAL_ACCOUNT/ROSHI_ACCOUNT/AGY_ACCOUNT, registered default account, or first linked number.
+        receive_timeout: Seconds to listen for sync messages (default 3).
+    """
     return sender.sync_account(account=account, receive_timeout=receive_timeout)
 
 
@@ -772,7 +931,8 @@ def send_signal_message(
         recipient: Conversation name, E.164 phone number (+1...), UUID, or base64 group ID.
         message: Message text body.
         attachments: Optional list of local file paths to attach.
-        account: Optional sender phone number (defaults to first linked signal-cli account).
+        account: Optional account alias, custom label (e.g. 'work'), or E.164 phone number (+1...).
+            Defaults to SIGNAL_ACCOUNT/ROSHI_ACCOUNT/AGY_ACCOUNT, registered default account, or first linked number.
         quote_timestamp: Optional timestampMs of a message to reply to.
         quote_author: Optional author E.164/UUID when replying with quote_timestamp.
         dry_run: If True, resolve recipient and validate attachments without sending.
