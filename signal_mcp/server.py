@@ -1048,6 +1048,11 @@ def _register_roshi_ecosystem() -> None:
         pass
 
 def main() -> None:
+    try:
+        from .process_identity import apply_current_process_identity
+        apply_current_process_identity("roshi-signal-mcp", "Roshi's Signal MCP")
+    except Exception:
+        pass
     _register_roshi_ecosystem()
     mcp.run(transport="stdio")
 
