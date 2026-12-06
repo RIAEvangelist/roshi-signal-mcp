@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from . import __version__
+from .accounts import SignalAccountStore
 from .desktop_app import (
     APP_NAME,
     SERVICE_WORKER_JS,
@@ -46,6 +47,7 @@ from .desktop_app import (
     render_app_install_widget,
 )
 from .roshi_ecosystem import SERVER_MANAGER_URL, register_async, register_with_server_manager
+from .sender import SignalSender
 
 SERVICE_ID = "roshi-signal-mcp"
 SERVICE_NAME = "Roshi's Signal MCP"
@@ -269,6 +271,53 @@ class HostingConfig:
         )
 
 
+_SAFE_ACCOUNT_FIELDS = (
+    "alias",
+    "phone",
+    "signal_desktop_dir",
+    "desktop_dir_exists",
+    "labels",
+    "notes",
+    "added_at",
+    "is_default",
+    "linked_in_signal_cli",
+)
+
+
+def _sanitize_account_entry(entry: Mapping[str, Any], *, include_paths: bool = True) -> dict[str, Any]:
+    """Whitelist strictly non-secret account profile metadata (never exposes SQLCipher/DB keys)."""
+    out: dict[str, Any] = {}
+    for key in _SAFE_ACCOUNT_FIELDS:
+        if key in entry:
+            out[key] = entry[key]
+    raw_dir = entry.get("signal_desktop_dir")
+    out["has_custom_desktop_dir"] = bool(raw_dir)
+    if not include_paths and raw_dir:
+        out["signal_desktop_dir"] = "(custom profile configured)"
+    out["labels"] = [str(lbl) for lbl in (out.get("labels") or []) if str(lbl).strip()]
+    out["notes"] = str(out.get("notes") or "")
+    out["is_default"] = bool(out.get("is_default", False))
+    return out
+
+
+def _sanitize_active_link(raw_link: Mapping[str, Any] | None, *, qr_ready: bool) -> dict[str, Any] | None:
+    """Return safe link-session status metadata without exposing link URIs or temp paths."""
+    if not isinstance(raw_link, Mapping):
+        return None
+    stderr_tail = raw_link.get("stderrTail") or []
+    if not isinstance(stderr_tail, list):
+        stderr_tail = [str(stderr_tail)]
+    return {
+        "deviceName": str(raw_link.get("deviceName") or "Roshi-Signal-MCP"),
+        "finished": bool(raw_link.get("finished", False)),
+        "returnCode": raw_link.get("returnCode"),
+        "elapsedSec": raw_link.get("elapsedSec"),
+        "stderrTail": [str(line) for line in stderr_tail[-5:]],
+        "qr_ready": bool(qr_ready),
+        "qr_url": "/api/v1/accounts/qr" if qr_ready else None,
+    }
+
+
 def _default_service_metadata() -> dict[str, Any]:
     """Collect safe service metadata without ever touching SQLCipher keys or message contents."""
     try:
@@ -435,6 +484,127 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
     @keyframes mallet-tap {{ 0%, 100% {{ transform: rotate(16deg); }} 45% {{ transform: rotate(-18deg); }} 60% {{ transform: rotate(8deg); }} }}
     @keyframes mokugyo-resonate {{ 0%, 42%, 100% {{ transform: scale(1); }} 50% {{ transform: scale(1.05, 0.96); }} }}
     @keyframes ripple-out {{ 0%, 44% {{ opacity: 0; transform: scale(0.5); border-color: var(--gold); }} 52% {{ opacity: 0.85; transform: scale(0.9); border-color: var(--gold); }} 100% {{ opacity: 0; transform: scale(1.9); border-color: var(--cyan); }} }}
+    /* Connected Signal Accounts & One-Legal-Style Modal */
+    .accounts-card {{ margin-bottom: 20px; }}
+    .accounts-head {{
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 14px;
+    }}
+    .accounts-title {{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }}
+    .accounts-title h2 {{ margin: 0; }}
+    .badge {{
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      border: 1px solid rgba(147, 164, 189, 0.3); background: rgba(147, 164, 189, 0.1); color: var(--muted);
+    }}
+    .badge.gold {{ border-color: rgba(212, 168, 83, 0.55); background: rgba(212, 168, 83, 0.16); color: var(--gold-bright); }}
+    .badge.cyan {{ border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.12); color: var(--cyan); }}
+    .badge.ok {{ border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.12); color: #34d399; }}
+    .badge.warn {{ border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.12); color: #fbbf24; }}
+    .acct-list {{ display: grid; gap: 10px; }}
+    .acct-empty {{
+      padding: 20px 18px; border-radius: 12px; text-align: center;
+      border: 1px dashed rgba(212, 168, 83, 0.35); background: rgba(6, 12, 22, 0.55);
+      color: var(--muted); font-size: 0.9rem;
+    }}
+    .acct-row {{
+      display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+      gap: 14px; padding: 14px 16px; border-radius: 13px;
+      background: linear-gradient(145deg, rgba(11, 20, 35, 0.92), rgba(18, 31, 52, 0.88));
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }}
+    .acct-row.is-default {{ border-color: rgba(212, 168, 83, 0.52); box-shadow: 0 0 0 1px rgba(212, 168, 83, 0.12); }}
+    .acct-main {{ flex: 1 1 320px; min-width: 0; }}
+    .acct-top {{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 5px; }}
+    .acct-alias {{ font-size: 1.02rem; font-weight: 700; color: var(--gold-bright); }}
+    .acct-phone {{ font-family: var(--mono); font-size: 0.88rem; color: var(--cyan); }}
+    .acct-meta {{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); margin-top: 4px; }}
+    .acct-meta code {{ font-family: var(--mono); color: #cbd8eb; font-size: 0.78rem; }}
+    .acct-labels {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }}
+    .label-pill {{
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd;
+    }}
+    .label-pill button {{
+      padding: 0 3px; border: none; background: transparent; color: #93c5fd; font-size: 0.85rem;
+      line-height: 1; border-radius: 4px;
+    }}
+    .label-pill button:hover {{ color: #fca5a5; transform: none; }}
+    .acct-actions {{ display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }}
+    .btn-sm {{ padding: 6px 11px; font-size: 0.8rem; border-radius: 8px; }}
+    .btn-danger {{ border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; background: rgba(248, 113, 113, 0.08); }}
+    .btn-danger:hover {{ border-color: #f87171; background: rgba(248, 113, 113, 0.16); }}
+    .inline-label-form {{
+      display: none; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap;
+    }}
+    .inline-label-form.open {{ display: flex; }}
+    .inline-label-form input {{
+      background: #08101c; color: var(--text); border: 1px solid var(--border-cyan);
+      border-radius: 8px; padding: 5px 9px; font-size: 0.8rem; width: 150px;
+    }}
+    .unreg-banner {{
+      display: none; margin-bottom: 12px; padding: 10px 14px; border-radius: 11px;
+      background: rgba(56, 189, 248, 0.09); border: 1px solid rgba(56, 189, 248, 0.32);
+      font-size: 0.84rem; color: var(--text);
+    }}
+    .unreg-banner.active {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }}
+    .modal-backdrop {{
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(4, 9, 18, 0.84); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 18px; overflow-y: auto;
+    }}
+    .modal-backdrop.open {{ display: flex; }}
+    .modal-card {{
+      width: 100%; max-width: 640px; border-radius: 20px; padding: 22px 24px;
+      background: linear-gradient(180deg, #101f36 0%, #0b1526 100%);
+      border: 1px solid rgba(212, 168, 83, 0.48); box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7);
+    }}
+    .modal-head {{ display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 14px; }}
+    .modal-head-brand {{ display: flex; align-items: center; gap: 12px; }}
+    .modal-head-brand img {{ width: 46px; height: 46px; object-fit: contain; }}
+    .modal-head h3 {{ margin: 0; font-size: 1.2rem; color: var(--gold-bright); }}
+    .modal-head p {{ margin: 3px 0 0; font-size: 0.82rem; color: var(--muted); }}
+    .modal-close {{ padding: 4px 10px; font-size: 1.15rem; line-height: 1.1; }}
+    .modal-tabs {{
+      display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid rgba(147, 164, 189, 0.16); padding-bottom: 10px;
+    }}
+    .modal-tab {{
+      flex: 1 1 0; padding: 9px 12px; font-size: 0.86rem; font-weight: 700; text-align: center;
+      border-radius: 10px; background: rgba(8, 16, 28, 0.72); border: 1px solid var(--border); color: var(--muted);
+    }}
+    .modal-tab.active {{
+      background: rgba(212, 168, 83, 0.16); border-color: var(--gold); color: var(--gold-bright);
+    }}
+    .tab-panel {{ display: none; }}
+    .tab-panel.active {{ display: block; }}
+    .form-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }}
+    .form-row {{ margin-bottom: 12px; }}
+    .form-row label {{ display: block; font-size: 0.8rem; font-weight: 600; color: var(--gold-bright); margin-bottom: 5px; }}
+    .form-row input[type="text"], .form-row input[type="tel"] {{
+      width: 100%; padding: 9px 12px; border-radius: 9px; font-size: 0.9rem;
+      background: #07101d; color: var(--text); border: 1px solid rgba(56, 189, 248, 0.28);
+    }}
+    .form-row input:focus {{ outline: none; border-color: var(--gold); }}
+    .check-row {{ display: flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--text); margin: 10px 0 14px; cursor: pointer; }}
+    .qr-stage {{
+      display: none; flex-direction: column; align-items: center; gap: 12px; margin-top: 14px;
+      padding: 18px; border-radius: 14px; background: rgba(6, 12, 22, 0.82); border: 1px solid var(--border-cyan);
+    }}
+    .qr-stage.active {{ display: flex; }}
+    .qr-frame {{
+      background: #ffffff; padding: 14px; border-radius: 14px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }}
+    .qr-frame img {{ display: block; width: 256px; height: 256px; image-rendering: pixelated; }}
+    .status-box {{
+      display: none; margin-top: 12px; padding: 10px 13px; border-radius: 10px; font-size: 0.85rem;
+      background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--text);
+    }}
+    .status-box.active {{ display: block; }}
+    .status-box.ok {{ background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.45); color: #a7f3d0; }}
+    .status-box.err {{ background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }}
     footer {{ text-align: center; color: var(--muted); font-size: 0.82rem; margin-top: 26px; }}
   </style>
 </head>
@@ -491,6 +661,20 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
       </div>
     </section>
 
+    <section class="card accounts-card" id="accounts-section">
+      <div class="accounts-head">
+        <div class="accounts-title">
+          <h2>Connected Signal Accounts &amp; Profiles</h2>
+          <span id="cli-status-badge" class="badge">Checking signal-cli…</span>
+        </div>
+        <button id="btn-open-account-modal" class="primary" type="button">+ Add Account / Link QR</button>
+      </div>
+      <div id="unreg-cli-banner" class="unreg-banner"></div>
+      <div id="accounts-list" class="acct-list">
+        <div class="acct-empty">Loading registered Signal profiles…</div>
+      </div>
+    </section>
+
     <section class="two-col">
       <div class="card">
         <h2>Exposure &amp; Intranet Control</h2>
@@ -541,6 +725,103 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
       Roshi Sanctuary Hosting · Strictly Local-Only by Default · Controlled via <a href="{sm_url}">Roshi Server Manager</a>
     </footer>
   </div>
+
+  <!-- Connect Signal Account / Live QR Linking Modal -->
+  <div id="account-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-head-brand">
+          <img src="/assets/logo.png" alt="{svc_name} logo" onerror="this.style.display='none'" />
+          <div>
+            <h3 id="account-modal-title">Add Signal Account or Link Phone</h3>
+            <p>Non-secret profile metadata &amp; local <code>signal-cli</code> linking only · zero SQLCipher encryption keys stored or exposed.</p>
+          </div>
+        </div>
+        <button id="btn-close-account-modal" class="modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button id="tab-btn-qr" class="modal-tab active" type="button" role="tab" aria-selected="true">Link Phone via QR Code (signal-cli)</button>
+        <button id="tab-btn-profile" class="modal-tab" type="button" role="tab" aria-selected="false">Add Signal Profile / Phone</button>
+      </div>
+
+      <div id="tab-panel-qr" class="tab-panel active" role="tabpanel">
+        <p style="margin:0 0 12px;color:var(--muted);font-size:0.86rem;">
+          Link your phone as a secondary Signal device right inside this window using local <code>signal-cli</code>.
+        </p>
+        <div class="form-row">
+          <label for="qr-device-name">Linked Device Name</label>
+          <input id="qr-device-name" type="text" value="Roshi-Signal-MCP" placeholder="Roshi-Signal-MCP" />
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-generate-qr" class="primary" type="button">Generate Link QR</button>
+        </div>
+
+        <div id="qr-mokugyo-loader" class="mokugyo-overlay" style="margin-top:14px;margin-bottom:0;" role="status" aria-live="polite">
+          <div class="mokugyo-stage">
+            <span class="mokugyo-ripple"></span>
+            <img class="mokugyo-body" src="/assets/mokugyo.png" alt="Zen mokugyo" />
+            <img class="mokugyo-mallet" src="/assets/mokugyo-mallet.png" alt="Mallet" />
+          </div>
+          <div id="qr-loader-text">Generating scannable Signal QR code…</div>
+        </div>
+
+        <div id="qr-stage" class="qr-stage">
+          <div class="qr-frame">
+            <img id="qr-image" src="" alt="Signal Link QR Code" />
+          </div>
+          <div style="text-align:center;font-size:0.86rem;color:var(--text);">
+            <strong>Scan with Signal on your phone</strong><br />
+            <span style="color:var(--muted);">Signal &rarr; Settings &rarr; Linked Devices &rarr; Link New Device</span>
+          </div>
+          <div id="qr-poll-note" class="badge cyan">Waiting for phone scan… polling live status</div>
+        </div>
+
+        <div id="qr-status-box" class="status-box"></div>
+      </div>
+
+      <div id="tab-panel-profile" class="tab-panel" role="tabpanel">
+        <p style="margin:0 0 12px;color:var(--muted);font-size:0.86rem;">
+          Register a named Signal profile for multiple linked phone numbers or separate local Signal Desktop profile directories.
+        </p>
+        <form id="profile-form">
+          <div class="form-grid">
+            <div class="form-row">
+              <label for="prof-alias">Alias *</label>
+              <input id="prof-alias" type="text" placeholder="e.g. personal or work" required />
+            </div>
+            <div class="form-row">
+              <label for="prof-phone">Phone (optional, E.164)</label>
+              <input id="prof-phone" type="tel" placeholder="+15551234567" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="prof-desktop-dir">Custom Signal Desktop Profile Dir (optional)</label>
+            <input id="prof-desktop-dir" type="text" placeholder="Leave blank for default OS Signal Desktop directory" />
+          </div>
+          <div class="form-grid">
+            <div class="form-row">
+              <label for="prof-label">Label (optional)</label>
+              <input id="prof-label" type="text" placeholder="personal, work" />
+            </div>
+            <div class="form-row">
+              <label for="prof-notes">Notes (optional)</label>
+              <input id="prof-notes" type="text" placeholder="Optional description" />
+            </div>
+          </div>
+          <label class="check-row">
+            <input id="prof-make-default" type="checkbox" />
+            <span>Make Default account profile</span>
+          </label>
+          <div class="btn-row">
+            <button id="btn-save-profile" class="primary" type="submit">Save Signal Profile</button>
+          </div>
+        </form>
+        <div id="profile-status-box" class="status-box"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -673,7 +954,10 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
       if (res) toast(next === "enable_intranet" ? "Intranet (LAN) Access enabled" : "Switched to Local Only");
     }});
 
-    document.getElementById("btn-refresh").addEventListener("click", refreshStatus);
+    document.getElementById("btn-refresh").addEventListener("click", () => {{
+      refreshStatus();
+      refreshAccounts();
+    }});
 
     document.getElementById("btn-reveal").addEventListener("click", async () => {{
       const res = await postHosting({{ action: "reveal_token" }}, "Revealing local token…");
@@ -699,9 +983,428 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
       sessionToken = v;
       sessionStorage.setItem("roshi_hosting_bearer", v);
       refreshStatus();
+      refreshAccounts();
+    }});
+
+    // ------------------------------------------------------------------
+    // Multi-Account Manager & Live In-Window QR Linking
+    // ------------------------------------------------------------------
+    let accountsState = null;
+    let qrPollTimer = null;
+    let qrKnownPhones = new Set();
+
+    function stopQrPolling() {{
+      if (qrPollTimer) {{
+        clearInterval(qrPollTimer);
+        qrPollTimer = null;
+      }}
+    }}
+
+    function setQrLoader(on, msg) {{
+      const el = document.getElementById("qr-mokugyo-loader");
+      if (msg) document.getElementById("qr-loader-text").textContent = msg;
+      el.classList.toggle("active", !!on);
+    }}
+
+    function setBoxStatus(id, kind, text) {{
+      const box = document.getElementById(id);
+      box.className = "status-box" + (text ? (" active " + (kind || "")) : "");
+      box.textContent = text || "";
+    }}
+
+    function switchModalTab(tab) {{
+      const isQr = tab === "qr";
+      document.getElementById("tab-btn-qr").classList.toggle("active", isQr);
+      document.getElementById("tab-btn-qr").setAttribute("aria-selected", isQr ? "true" : "false");
+      document.getElementById("tab-btn-profile").classList.toggle("active", !isQr);
+      document.getElementById("tab-btn-profile").setAttribute("aria-selected", !isQr ? "true" : "false");
+      document.getElementById("tab-panel-qr").classList.toggle("active", isQr);
+      document.getElementById("tab-panel-profile").classList.toggle("active", !isQr);
+    }}
+
+    function openAccountModal(tab, prefillPhone) {{
+      switchModalTab(tab || "qr");
+      setBoxStatus("qr-status-box", "", "");
+      setBoxStatus("profile-status-box", "", "");
+      if (prefillPhone) {{
+        document.getElementById("prof-phone").value = prefillPhone;
+      }}
+      document.getElementById("account-modal").classList.add("open");
+    }}
+
+    function closeAccountModal() {{
+      stopQrPolling();
+      setQrLoader(false);
+      document.getElementById("account-modal").classList.remove("open");
+    }}
+
+    function renderAccounts(data) {{
+      accountsState = data;
+      const accounts = (data && data.accounts) || [];
+      const linkStatus = (data && data.link_status) || {{}};
+      const isLoopback = data ? !!data.is_loopback_client : !!currentState.is_loopback_client;
+
+      // Keep top KPI card synced with live accounts list
+      document.getElementById("m-accounts").textContent = String(accounts.length);
+      document.getElementById("m-default-account").textContent = data && data.default_account
+        ? ("Default: " + data.default_account)
+        : "Safe metadata only · zero keys";
+
+      const cliBadge = document.getElementById("cli-status-badge");
+      if (linkStatus.installed) {{
+        const linkedCount = (linkStatus.linkedAccounts || []).length;
+        cliBadge.className = "badge ok";
+        cliBadge.textContent = "signal-cli Ready (" + linkedCount + " linked)";
+      }} else {{
+        cliBadge.className = "badge warn";
+        cliBadge.textContent = "signal-cli Not Installed";
+      }}
+
+      const openBtn = document.getElementById("btn-open-account-modal");
+      openBtn.disabled = !isLoopback;
+      openBtn.title = isLoopback ? "Add a Signal profile or link a phone via QR code" : "Local loopback only";
+
+      const unregBanner = document.getElementById("unreg-cli-banner");
+      const unreg = (data && data.unregistered_cli_accounts) || [];
+      unregBanner.innerHTML = "";
+      if (unreg.length) {{
+        unregBanner.classList.add("active");
+        const msg = document.createElement("span");
+        msg.textContent = "Linked signal-cli phone(s) without a saved profile: " + unreg.join(", ");
+        unregBanner.appendChild(msg);
+        if (isLoopback) {{
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn-sm";
+          btn.textContent = "+ Save " + unreg[0] + " as Profile";
+          btn.addEventListener("click", () => openAccountModal("profile", unreg[0]));
+          unregBanner.appendChild(btn);
+        }}
+      }} else {{
+        unregBanner.classList.remove("active");
+      }}
+
+      const container = document.getElementById("accounts-list");
+      container.innerHTML = "";
+      if (!accounts.length) {{
+        const empty = document.createElement("div");
+        empty.className = "acct-empty";
+        empty.textContent = "No Signal account profiles registered yet. Click '+ Add Account / Link QR' to link a phone via QR code or add a Signal Desktop profile.";
+        container.appendChild(empty);
+        return;
+      }}
+
+      accounts.forEach((acct) => {{
+        const row = document.createElement("div");
+        row.className = "acct-row" + (acct.is_default ? " is-default" : "");
+
+        const main = document.createElement("div");
+        main.className = "acct-main";
+
+        const top = document.createElement("div");
+        top.className = "acct-top";
+        const aliasEl = document.createElement("span");
+        aliasEl.className = "acct-alias";
+        aliasEl.textContent = acct.alias;
+        top.appendChild(aliasEl);
+
+        if (acct.is_default) {{
+          const defBadge = document.createElement("span");
+          defBadge.className = "badge gold";
+          defBadge.textContent = "DEFAULT";
+          top.appendChild(defBadge);
+        }}
+
+        if (acct.phone) {{
+          const phoneEl = document.createElement("span");
+          phoneEl.className = "acct-phone";
+          phoneEl.textContent = acct.phone;
+          top.appendChild(phoneEl);
+          if (acct.linked_in_signal_cli) {{
+            const linkedBadge = document.createElement("span");
+            linkedBadge.className = "badge ok";
+            linkedBadge.textContent = "signal-cli linked";
+            top.appendChild(linkedBadge);
+          }}
+        }}
+
+        if (acct.has_custom_desktop_dir || acct.signal_desktop_dir) {{
+          const dirBadge = document.createElement("span");
+          dirBadge.className = acct.desktop_dir_exists === false ? "badge warn" : "badge cyan";
+          dirBadge.textContent = "Custom Desktop Profile";
+          dirBadge.title = acct.signal_desktop_dir || "";
+          top.appendChild(dirBadge);
+        }} else {{
+          const dirBadge = document.createElement("span");
+          dirBadge.className = "badge";
+          dirBadge.textContent = "Default OS Profile";
+          top.appendChild(dirBadge);
+        }}
+        main.appendChild(top);
+
+        if (acct.signal_desktop_dir || acct.notes) {{
+          const meta = document.createElement("div");
+          meta.className = "acct-meta";
+          if (acct.signal_desktop_dir) {{
+            const code = document.createElement("code");
+            code.textContent = acct.signal_desktop_dir;
+            meta.appendChild(code);
+          }}
+          if (acct.notes) {{
+            const note = document.createElement("span");
+            note.textContent = acct.notes;
+            meta.appendChild(note);
+          }}
+          main.appendChild(meta);
+        }}
+
+        const labelsWrap = document.createElement("div");
+        labelsWrap.className = "acct-labels";
+        (acct.labels || []).forEach((lbl) => {{
+          const pill = document.createElement("span");
+          pill.className = "label-pill";
+          const txt = document.createElement("span");
+          txt.textContent = lbl;
+          pill.appendChild(txt);
+          if (isLoopback) {{
+            const rm = document.createElement("button");
+            rm.type = "button";
+            rm.title = "Remove label " + lbl;
+            rm.textContent = "×";
+            rm.addEventListener("click", () => runAccountAction("remove_label", acct.alias, lbl));
+            pill.appendChild(rm);
+          }}
+          labelsWrap.appendChild(pill);
+        }});
+        if ((acct.labels || []).length) main.appendChild(labelsWrap);
+
+        const inlineForm = document.createElement("form");
+        inlineForm.className = "inline-label-form";
+        const lblInput = document.createElement("input");
+        lblInput.type = "text";
+        lblInput.placeholder = "e.g. personal, work";
+        const lblSave = document.createElement("button");
+        lblSave.type = "submit";
+        lblSave.className = "btn-sm primary";
+        lblSave.textContent = "Add";
+        const lblCancel = document.createElement("button");
+        lblCancel.type = "button";
+        lblCancel.className = "btn-sm";
+        lblCancel.textContent = "Cancel";
+        lblCancel.addEventListener("click", () => inlineForm.classList.remove("open"));
+        inlineForm.appendChild(lblInput);
+        inlineForm.appendChild(lblSave);
+        inlineForm.appendChild(lblCancel);
+        inlineForm.addEventListener("submit", async (ev) => {{
+          ev.preventDefault();
+          const val = lblInput.value.trim();
+          if (!val) return;
+          inlineForm.classList.remove("open");
+          lblInput.value = "";
+          await runAccountAction("add_label", acct.alias, val);
+        }});
+        main.appendChild(inlineForm);
+        row.appendChild(main);
+
+        const actions = document.createElement("div");
+        actions.className = "acct-actions";
+        if (!acct.is_default) {{
+          const defBtn = document.createElement("button");
+          defBtn.type = "button";
+          defBtn.className = "btn-sm";
+          defBtn.textContent = "Make Default";
+          defBtn.disabled = !isLoopback;
+          defBtn.addEventListener("click", () => runAccountAction("set_default", acct.alias));
+          actions.appendChild(defBtn);
+        }}
+
+        const addLblBtn = document.createElement("button");
+        addLblBtn.type = "button";
+        addLblBtn.className = "btn-sm";
+        addLblBtn.textContent = "+ Label";
+        addLblBtn.disabled = !isLoopback;
+        addLblBtn.addEventListener("click", () => {{
+          inlineForm.classList.toggle("open");
+          if (inlineForm.classList.contains("open")) lblInput.focus();
+        }});
+        actions.appendChild(addLblBtn);
+
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button";
+        rmBtn.className = "btn-sm btn-danger";
+        rmBtn.textContent = "Remove";
+        rmBtn.disabled = !isLoopback;
+        rmBtn.addEventListener("click", () => runAccountAction("remove", acct.alias));
+        actions.appendChild(rmBtn);
+
+        row.appendChild(actions);
+        container.appendChild(row);
+      }});
+    }}
+
+    async function refreshAccounts(silent) {{
+      try {{
+        const res = await fetch("/api/v1/accounts", {{ headers: authHeaders() }});
+        if (res.status === 401) {{
+          document.getElementById("lan-auth-banner").style.display = "block";
+          return null;
+        }}
+        if (!res.ok) return null;
+        const data = await res.json();
+        renderAccounts(data);
+        return data;
+      }} catch (err) {{
+        if (!silent) toast("Unable to load accounts: " + err.message);
+        return null;
+      }}
+    }}
+
+    async function runAccountAction(action, account, label) {{
+      showLoader(true, "Updating Signal account profile…");
+      try {{
+        const payload = {{ action, account }};
+        if (label) payload.label = label;
+        const res = await fetch("/api/v1/accounts/action", {{
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify(payload),
+        }});
+        const data = await res.json();
+        if (!res.ok) {{
+          toast(data.error || ("Action failed (" + res.status + ")"));
+          return;
+        }}
+        if (data.accounts) renderAccounts(data.accounts);
+        else await refreshAccounts(true);
+        toast("Updated account '" + account + "'");
+      }} catch (err) {{
+        toast("Account action failed: " + err.message);
+      }} finally {{
+        showLoader(false);
+      }}
+    }}
+
+    document.getElementById("btn-open-account-modal").addEventListener("click", () => openAccountModal("qr"));
+    document.getElementById("btn-close-account-modal").addEventListener("click", closeAccountModal);
+    document.getElementById("tab-btn-qr").addEventListener("click", () => switchModalTab("qr"));
+    document.getElementById("tab-btn-profile").addEventListener("click", () => switchModalTab("profile"));
+    document.getElementById("account-modal").addEventListener("click", (ev) => {{
+      if (ev.target && ev.target.id === "account-modal") closeAccountModal();
+    }});
+
+    document.getElementById("btn-generate-qr").addEventListener("click", async () => {{
+      stopQrPolling();
+      const btn = document.getElementById("btn-generate-qr");
+      const stage = document.getElementById("qr-stage");
+      const deviceName = document.getElementById("qr-device-name").value.trim() || "Roshi-Signal-MCP";
+      qrKnownPhones = new Set(((accountsState && accountsState.link_status && accountsState.link_status.linkedAccounts) || []));
+      stage.classList.remove("active");
+      setBoxStatus("qr-status-box", "", "");
+      setQrLoader(true, "Starting signal-cli link & generating QR code…");
+      btn.disabled = true;
+
+      try {{
+        const res = await fetch("/api/v1/accounts/connect", {{
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({{ mode: "qr_link", device_name: deviceName }}),
+        }});
+        const data = await res.json();
+        if (!res.ok) {{
+          setQrLoader(false);
+          const msg = (data.error || "Unable to start QR linking.") + (data.hint ? (" " + data.hint) : "");
+          setBoxStatus("qr-status-box", "err", msg);
+          return;
+        }}
+        if (data.accounts) renderAccounts(data.accounts);
+        const qrImg = document.getElementById("qr-image");
+        qrImg.src = (data.qr_url || "/api/v1/accounts/qr") + "?t=" + Date.now();
+        stage.classList.add("active");
+        setQrLoader(true, "Waiting for phone scan in Signal app…");
+        document.getElementById("qr-poll-note").textContent = "Waiting for phone scan… checking live status";
+
+        qrPollTimer = setInterval(async () => {{
+          const latest = await refreshAccounts(true);
+          if (!latest) return;
+          const ls = latest.link_status || {{}};
+          const linked = ls.linkedAccounts || [];
+          const newPhone = linked.find((p) => !qrKnownPhones.has(p));
+          const active = ls.activeLink || null;
+          if (newPhone || (active && active.finished && active.returnCode === 0)) {{
+            stopQrPolling();
+            setQrLoader(false);
+            document.getElementById("qr-poll-note").textContent = "Device linked!";
+            const msg = newPhone
+              ? ("Signal phone " + newPhone + " linked successfully! You can save an alias & label in the Profile tab.")
+              : "Signal device linked successfully!";
+            setBoxStatus("qr-status-box", "ok", msg);
+            if (newPhone) document.getElementById("prof-phone").value = newPhone;
+            toast(msg);
+          }} else if (active && active.finished && active.returnCode !== 0) {{
+            stopQrPolling();
+            setQrLoader(false);
+            const detail = (active.stderrTail || []).join(" ");
+            setBoxStatus("qr-status-box", "err", "QR linking ended before completion. " + detail);
+          }}
+        }}, 2500);
+      }} catch (err) {{
+        setQrLoader(false);
+        setBoxStatus("qr-status-box", "err", "QR link request failed: " + err.message);
+      }} finally {{
+        btn.disabled = false;
+      }}
+    }});
+
+    document.getElementById("profile-form").addEventListener("submit", async (ev) => {{
+      ev.preventDefault();
+      const alias = document.getElementById("prof-alias").value.trim();
+      const phone = document.getElementById("prof-phone").value.trim();
+      const desktopDir = document.getElementById("prof-desktop-dir").value.trim();
+      const label = document.getElementById("prof-label").value.trim();
+      const notes = document.getElementById("prof-notes").value.trim();
+      const makeDefault = document.getElementById("prof-make-default").checked;
+      if (!alias) {{
+        setBoxStatus("profile-status-box", "err", "Please enter an account alias.");
+        return;
+      }}
+      setBoxStatus("profile-status-box", "", "");
+      const btn = document.getElementById("btn-save-profile");
+      btn.disabled = true;
+      try {{
+        const payload = {{
+          mode: "profile",
+          alias,
+          phone: phone || null,
+          signal_desktop_dir: desktopDir || null,
+          label: label || null,
+          notes: notes || "",
+          make_default: makeDefault,
+        }};
+        const res = await fetch("/api/v1/accounts/connect", {{
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify(payload),
+        }});
+        const data = await res.json();
+        if (!res.ok) {{
+          setBoxStatus("profile-status-box", "err", data.error || ("Save failed (" + res.status + ")"));
+          return;
+        }}
+        if (data.accounts) renderAccounts(data.accounts);
+        else await refreshAccounts(true);
+        document.getElementById("profile-form").reset();
+        setBoxStatus("profile-status-box", "ok", "Saved Signal profile '" + alias + "'.");
+        toast("Saved Signal profile '" + alias + "'");
+        setTimeout(() => closeAccountModal(), 650);
+      }} catch (err) {{
+        setBoxStatus("profile-status-box", "err", "Save failed: " + err.message);
+      }} finally {{
+        btn.disabled = false;
+      }}
     }});
 
     render(currentState);
+    refreshAccounts(true);
   </script>
   {app_install_widget}
 </body>
@@ -717,15 +1420,213 @@ class HostingManager:
         *,
         state_dir: Path | str | None = None,
         status_provider: Callable[[], dict[str, Any]] | None = None,
+        account_store: SignalAccountStore | None = None,
+        sender: SignalSender | None = None,
     ) -> None:
         self._explicit_state_dir = Path(state_dir).expanduser() if state_dir is not None else None
         self._status_provider = status_provider or _default_service_metadata
+        self._account_store_override = account_store
+        self._sender_override = sender
+        self._sender_cache: SignalSender | None = None
+        self._last_qr_path: Path | None = None
+        self._last_link_result: dict[str, Any] | None = None
         self._lock = threading.RLock()
         self._server: _SanctuaryHTTPServer | None = None
         self._thread: threading.Thread | None = None
         self._bound_host: str | None = None
         self._bound_port: int | None = None
         self._last_sm_result: dict[str, Any] | None = None
+
+    def _get_account_store(self) -> SignalAccountStore:
+        if self._account_store_override is not None:
+            return self._account_store_override
+        return SignalAccountStore(accounts_path=self.state_dir / "accounts.json")
+
+    def _get_sender(self) -> SignalSender:
+        if self._sender_override is not None:
+            return self._sender_override
+        store = self._get_account_store()
+        with self._lock:
+            if self._sender_cache is None:
+                self._sender_cache = SignalSender(account_store=store)
+            else:
+                self._sender_cache.account_store = store
+            return self._sender_cache
+
+    def _resolve_qr_path_from(
+        self,
+        sender: Any,
+        raw_active_link: Mapping[str, Any] | None = None,
+    ) -> Path | None:
+        candidates: list[Path] = []
+        active_obj = getattr(sender, "_active_link", None)
+        if active_obj is not None and getattr(active_obj, "qr_path", None):
+            candidates.append(Path(str(active_obj.qr_path)))
+        if isinstance(raw_active_link, Mapping):
+            for key in ("qrPath", "qrImagePath", "qr_path"):
+                val = raw_active_link.get(key)
+                if val:
+                    candidates.append(Path(str(val)))
+        with self._lock:
+            if self._last_qr_path is not None:
+                candidates.append(self._last_qr_path)
+        for p in candidates:
+            try:
+                if p.is_file() and p.stat().st_size > 0:
+                    return p
+            except OSError:
+                continue
+        return None
+
+    def get_active_qr_path(self) -> Path | None:
+        sender = self._get_sender()
+        raw_active_link: Mapping[str, Any] | None = None
+        path = self._resolve_qr_path_from(sender, None)
+        if path is not None:
+            return path
+        try:
+            raw_status = sender.get_status() or {}
+            if isinstance(raw_status, Mapping):
+                cand = raw_status.get("activeLink") or raw_status.get("activeLinkSession")
+                if isinstance(cand, Mapping):
+                    raw_active_link = cand
+        except Exception:
+            raw_active_link = None
+        return self._resolve_qr_path_from(sender, raw_active_link)
+
+    def accounts_payload(self, *, is_loopback_client: bool = True) -> dict[str, Any]:
+        """Return safe multi-account list + signal-cli link status (NEVER exposes DB encryption keys)."""
+        store = self._get_account_store()
+        sender = self._get_sender()
+        try:
+            raw_status = sender.get_status() or {}
+            if not isinstance(raw_status, Mapping):
+                raw_status = {}
+        except Exception as exc:
+            raw_status = {
+                "installed": False,
+                "readyToSend": False,
+                "error": str(exc),
+            }
+
+        installed = bool(raw_status.get("installed", False))
+        linked_accounts = [str(p) for p in (raw_status.get("linkedAccounts") or []) if str(p).strip()]
+        discovered_cli: list[str] | None = linked_accounts if installed else None
+
+        listed = store.list_accounts(discovered_cli_accounts=discovered_cli)
+        safe_accounts = [
+            _sanitize_account_entry(item, include_paths=is_loopback_client)
+            for item in (listed.get("accounts") or [])
+            if isinstance(item, Mapping)
+        ]
+
+        raw_active_link = raw_status.get("activeLink") or raw_status.get("activeLinkSession")
+        qr_path = self._resolve_qr_path_from(sender, raw_active_link if isinstance(raw_active_link, Mapping) else None)
+        finished = bool(isinstance(raw_active_link, Mapping) and raw_active_link.get("finished"))
+        qr_ready = bool(qr_path is not None and not finished)
+
+        if isinstance(raw_active_link, Mapping):
+            active_link = _sanitize_active_link(raw_active_link, qr_ready=qr_ready)
+        elif self._last_link_result is not None and qr_ready:
+            started_at = float(self._last_link_result.get("started_at") or time.time())
+            active_link = _sanitize_active_link(
+                {
+                    "deviceName": self._last_link_result.get("deviceName") or "Roshi-Signal-MCP",
+                    "finished": False,
+                    "returnCode": None,
+                    "elapsedSec": round(max(0.0, time.time() - started_at), 1),
+                    "stderrTail": [],
+                },
+                qr_ready=True,
+            )
+        else:
+            active_link = None
+
+        link_status: dict[str, Any] = {
+            "installed": installed,
+            "backend": raw_status.get("backend"),
+            "version": raw_status.get("version"),
+            "readyToSend": bool(raw_status.get("readyToSend", False)),
+            "linkedAccounts": linked_accounts,
+            "defaultAccount": raw_status.get("defaultAccount"),
+            "activeLink": active_link,
+            "qr_ready": qr_ready,
+            "qr_url": "/api/v1/accounts/qr" if qr_ready else None,
+            "error": raw_status.get("error"),
+        }
+
+        return {
+            "accounts": safe_accounts,
+            "count": len(safe_accounts),
+            "default_account": listed.get("default_account"),
+            "active_env_account": listed.get("active_env_account"),
+            "active_env_source": listed.get("active_env_source"),
+            "discovered_cli_accounts": list(listed.get("discovered_cli_accounts") or []),
+            "unregistered_cli_accounts": list(listed.get("unregistered_cli_accounts") or []),
+            "link_status": link_status,
+            "is_loopback_client": bool(is_loopback_client),
+        }
+
+    def start_qr_link(self, *, device_name: str = "Roshi-Signal-MCP") -> tuple[int, dict[str, Any]]:
+        """Start an in-window `signal-cli link` QR session without launching external browser tabs."""
+        clean_device = (device_name or "").strip() or "Roshi-Signal-MCP"
+        sender = self._get_sender()
+        start_fn = getattr(sender, "start_link_device", None) or sender.start_linking
+        try:
+            try:
+                res = start_fn(device_name=clean_device, open_browser=False)
+            except TypeError:
+                res = start_fn(device_name=clean_device)
+        except FileNotFoundError as exc:
+            return (
+                int(HTTPStatus.SERVICE_UNAVAILABLE),
+                {
+                    "status": "error",
+                    "mode": "qr_link",
+                    "installed": False,
+                    "error": str(exc),
+                    "hint": (
+                        "Install signal-cli (macOS: `brew install signal-cli`; Windows: run `setup.ps1` "
+                        "for WSL2 Ubuntu; or set SIGNAL_CLI_BIN) to link a phone via QR code."
+                    ),
+                },
+            )
+        except (RuntimeError, TimeoutError, ValueError, OSError) as exc:
+            return (
+                int(HTTPStatus.BAD_REQUEST),
+                {
+                    "status": "error",
+                    "mode": "qr_link",
+                    "error": str(exc),
+                },
+            )
+
+        qr_path_val = None
+        if isinstance(res, Mapping):
+            qr_path_val = res.get("qrImagePath") or res.get("qrPath") or res.get("qr_path")
+        with self._lock:
+            self._last_qr_path = Path(str(qr_path_val)) if qr_path_val else None
+            self._last_link_result = {
+                "deviceName": clean_device,
+                "started_at": time.time(),
+            }
+
+        qr_ready = self.get_active_qr_path() is not None
+        return (
+            int(HTTPStatus.OK),
+            {
+                "status": "started",
+                "mode": "qr_link",
+                "device_name": clean_device,
+                "qr_url": "/api/v1/accounts/qr",
+                "qr_ready": qr_ready,
+                "instructions": (
+                    "Open Signal on your phone -> Settings -> Linked Devices -> Link New Device, "
+                    "and scan the QR code displayed inside this window."
+                ),
+                "accounts": self.accounts_payload(is_loopback_client=True),
+            },
+        )
 
     @property
     def state_dir(self) -> Path:
@@ -1003,6 +1904,37 @@ class HostingManager:
                     self._send_json(manager.status(is_loopback_client=self._client_is_loopback()))
                     return
 
+                if path == "/api/v1/accounts":
+                    if not self._enforce_access(require_auth_if_intranet=True):
+                        return
+                    self._send_json(manager.accounts_payload(is_loopback_client=self._client_is_loopback()))
+                    return
+
+                if path == "/api/v1/accounts/qr":
+                    if not self._client_is_loopback():
+                        self._send_json(
+                            {"error": "Signal QR linking image is strictly restricted to local loopback requests."},
+                            status=HTTPStatus.FORBIDDEN,
+                        )
+                        return
+                    qr_path = manager.get_active_qr_path()
+                    if qr_path is None or not qr_path.is_file():
+                        self._send_json(
+                            {"error": "No active Signal link QR image available. Start a QR link session first."},
+                            status=HTTPStatus.NOT_FOUND,
+                        )
+                        return
+                    try:
+                        png_bytes = qr_path.read_bytes()
+                    except OSError as exc:
+                        self._send_json(
+                            {"error": f"Unable to read QR image: {exc}"},
+                            status=HTTPStatus.INTERNAL_SERVER_ERROR,
+                        )
+                        return
+                    self._send_bytes(HTTPStatus.OK, png_bytes, "image/png")
+                    return
+
                 if path == "/manifest.webmanifest":
                     if not self._enforce_access(require_auth_if_intranet=False):
                         return
@@ -1077,6 +2009,18 @@ class HostingManager:
 
                 self._send_json({"error": "Not found."}, status=HTTPStatus.NOT_FOUND)
 
+            def _drain_unread_body(self) -> None:
+                """Drain small unread POST payloads before early 4xx responses to avoid Windows TCP RST."""
+                try:
+                    length = int(self.headers.get("Content-Length") or "0")
+                except ValueError:
+                    length = 0
+                if 0 < length <= 65536:
+                    try:
+                        self.rfile.read(length)
+                    except OSError:
+                        pass
+
             def _read_json_body(self) -> dict[str, Any] | None:
                 try:
                     length = int(self.headers.get("Content-Length") or "0")
@@ -1099,8 +2043,160 @@ class HostingManager:
                 parsed = urllib.parse.urlsplit(self.path)
                 path = parsed.path
 
+                if path in ("/api/v1/accounts/connect", "/api/v1/accounts/action"):
+                    if not self._client_is_loopback():
+                        self._drain_unread_body()
+                        self._send_json(
+                            {"error": "Account management endpoints are strictly restricted to local loopback requests."},
+                            status=HTTPStatus.FORBIDDEN,
+                        )
+                        return
+                    body = self._read_json_body()
+                    if body is None:
+                        return
+
+                    if path == "/api/v1/accounts/connect":
+                        mode = str(body.get("mode") or "").strip().lower()
+                        if mode == "qr_link":
+                            device_name = str(body.get("device_name") or "").strip() or "Roshi-Signal-MCP"
+                            code, payload = manager.start_qr_link(device_name=device_name)
+                            self._send_json(payload, status=code)
+                            return
+
+                        alias = str(body.get("alias") or body.get("account") or "").strip()
+                        if mode == "profile" or alias or body.get("phone") or body.get("signal_desktop_dir"):
+                            if not alias:
+                                self._send_json(
+                                    {"error": "Provide a non-empty account 'alias' (e.g. 'personal' or 'work')."},
+                                    status=HTTPStatus.BAD_REQUEST,
+                                )
+                                return
+                            raw_phone = body.get("phone")
+                            phone_arg: str | None = (
+                                str(raw_phone).strip() if raw_phone is not None and str(raw_phone).strip() else None
+                            )
+                            raw_dir = body.get("signal_desktop_dir")
+                            dir_arg: str | None = (
+                                str(raw_dir).strip() if raw_dir is not None and str(raw_dir).strip() else None
+                            )
+                            labels_list: list[str] | None = None
+                            raw_labels = body.get("labels")
+                            raw_label = body.get("label")
+                            collected: list[str] = []
+                            if isinstance(raw_labels, list):
+                                collected.extend(str(item).strip() for item in raw_labels if str(item).strip())
+                            elif isinstance(raw_labels, str) and raw_labels.strip():
+                                collected.extend(p.strip() for p in raw_labels.split(",") if p.strip())
+                            if isinstance(raw_label, str) and raw_label.strip():
+                                collected.extend(p.strip() for p in raw_label.split(",") if p.strip())
+                            if collected:
+                                labels_list = collected
+                            raw_notes = body.get("notes")
+                            notes_arg = str(raw_notes) if raw_notes is not None else None
+                            make_default = bool(body.get("make_default", False))
+
+                            store = manager._get_account_store()
+                            try:
+                                prof = store.upsert_account(
+                                    alias,
+                                    phone=phone_arg,
+                                    signal_desktop_dir=dir_arg,
+                                    labels=labels_list,
+                                    notes=notes_arg,
+                                    make_default=make_default,
+                                )
+                            except ValueError as exc:
+                                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+                                return
+
+                            acct_dict = _sanitize_account_entry(
+                                {**prof.to_dict(), "is_default": prof.alias == store.default_account},
+                                include_paths=True,
+                            )
+                            self._send_json(
+                                {
+                                    "status": "ok",
+                                    "mode": "profile",
+                                    "account": acct_dict,
+                                    "accounts": manager.accounts_payload(is_loopback_client=True),
+                                }
+                            )
+                            return
+
+                        self._send_json(
+                            {"error": "Specify mode='qr_link' or mode='profile' with an account 'alias'."},
+                            status=HTTPStatus.BAD_REQUEST,
+                        )
+                        return
+
+                    if path == "/api/v1/accounts/action":
+                        action = str(body.get("action") or "").strip().lower()
+                        account = str(body.get("account") or body.get("alias") or "").strip()
+                        label = str(body.get("label") or "").strip()
+                        if action not in ("set_default", "add_label", "remove_label", "remove"):
+                            self._send_json(
+                                {
+                                    "error": (
+                                        "Unsupported action. Use 'set_default', 'add_label', "
+                                        "'remove_label', or 'remove'."
+                                    )
+                                },
+                                status=HTTPStatus.BAD_REQUEST,
+                            )
+                            return
+                        if not account:
+                            self._send_json(
+                                {"error": "Missing required 'account' (alias, phone, or label)."},
+                                status=HTTPStatus.BAD_REQUEST,
+                            )
+                            return
+
+                        store = manager._get_account_store()
+                        try:
+                            if action == "set_default":
+                                prof = store.set_default_account(account)
+                                result_data: dict[str, Any] = _sanitize_account_entry(
+                                    {**prof.to_dict(), "is_default": True},
+                                    include_paths=True,
+                                )
+                            elif action == "add_label":
+                                if not label:
+                                    raise ValueError("Missing required 'label'.")
+                                prof = store.add_label(account, label)
+                                result_data = _sanitize_account_entry(
+                                    {**prof.to_dict(), "is_default": prof.alias == store.default_account},
+                                    include_paths=True,
+                                )
+                            elif action == "remove_label":
+                                if not label:
+                                    raise ValueError("Missing required 'label'.")
+                                prof = store.remove_label(account, label)
+                                result_data = _sanitize_account_entry(
+                                    {**prof.to_dict(), "is_default": prof.alias == store.default_account},
+                                    include_paths=True,
+                                )
+                            else:
+                                result_data = store.remove_account(account)
+                        except LookupError as exc:
+                            self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
+                            return
+                        except ValueError as exc:
+                            self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+                            return
+
+                        self._send_json(
+                            {
+                                "status": "ok",
+                                "action": action,
+                                "result": result_data,
+                                "accounts": manager.accounts_payload(is_loopback_client=True),
+                            }
+                        )
+                        return
+
                 if path in ("/api/v1/app/install", "/api/v1/app/dismiss-install", "/api/v1/app/open"):
                     if not self._client_is_loopback():
+                        self._drain_unread_body()
                         self._send_json(
                             {"error": "Desktop app endpoints are strictly restricted to local loopback requests."},
                             status=HTTPStatus.FORBIDDEN,

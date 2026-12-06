@@ -301,6 +301,19 @@ class SignalSender:
             ),
         }
 
+    def start_link_device(
+        self,
+        device_name: str = "Roshi-Signal-MCP",
+        qr_output_path: str | Path | None = None,
+        open_browser: bool = False,
+    ) -> dict[str, Any]:
+        """Alias for `start_linking` that starts `signal-cli link` and generates a scannable QR PNG."""
+        return self.start_linking(
+            device_name=device_name,
+            qr_output_path=qr_output_path,
+            open_browser=open_browser,
+        )
+
     def _require_account(self, account: str | None = None) -> str:
         resolved = self.account_store.resolve_phone(account, discovered_cli_accounts=None)
         if resolved:
