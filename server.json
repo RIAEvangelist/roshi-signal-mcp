@@ -3,7 +3,7 @@
   "name": "io.github.RIAEvangelist/roshi-signal-mcp",
   "title": "Roshi's Signal MCP",
   "description": "Local Signal Desktop MCP: search, media export, ignore lists, redaction, watch rules & sending.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "websiteUrl": "https://riaevangelist.github.io/roshi-signal-mcp/",
   "repository": {
     "url": "https://github.com/RIAEvangelist/roshi-signal-mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "pypi",
       "identifier": "roshi-signal-mcp",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "transport": {
         "type": "stdio"
       }

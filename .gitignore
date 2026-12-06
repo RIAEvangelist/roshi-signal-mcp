@@ -20,3 +20,4 @@ signal_link_qr.html
 Thumbs.db
 .vscode/
 .idea/
+.pytest_cache/
