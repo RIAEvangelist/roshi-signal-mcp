@@ -18,6 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from .accounts import SignalAccountStore
+from .desktop_app import open_dashboard_window
 from .desktop_db import SignalDesktopDB, strip_internal_fields
 from .exporter import export_conversation as run_export
 from .exporter import resume_export as run_resume_export
@@ -995,6 +996,34 @@ def manage_hosting(
     raise ValueError(
         "Invalid action. Use 'status', 'enable_intranet', 'disable_intranet', 'start', 'stop', or 'rotate_token'."
     )
+
+
+@mcp.tool(
+    title="Open Sanctuary Dashboard App",
+    description=(
+        "Start Roshi's Signal Sanctuary Status & Hosting Dashboard (https://roshi.signal.local/) "
+        "if not already running and open it on the user's desktop. Prefers the installed local PWA / "
+        "Desktop App first, falling back to a standalone chromeless Edge/Chrome desktop window."
+    ),
+    annotations=ToolAnnotations(
+        title="Open Sanctuary Dashboard App",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
+)
+def open_dashboard(
+    prefer_installed: bool = True,
+    port: int | None = None,
+) -> dict[str, Any]:
+    """Start the Sanctuary Dashboard server if needed and launch it as a native desktop app window.
+
+    Args:
+        prefer_installed: Launch the installed local PWA / desktop app shortcut first when present (default True).
+        port: Optional port override for the Sanctuary Dashboard server (default 8787).
+    """
+    return open_dashboard_window(prefer_installed=prefer_installed, port=port)
 
 
 # Roshi / TWiN ecosystem auto-registration (non-blocking; no-op if roshi-server-manager-mcp not installed)
