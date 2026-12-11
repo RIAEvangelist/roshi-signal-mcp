@@ -58,9 +58,10 @@ Supports multiple linked `signal-cli` phone numbers and multiple local Signal De
 - **Env selection**: when `account` is omitted, resolves `SIGNAL_ACCOUNT` → `ROSHI_ACCOUNT` → `AGY_ACCOUNT` → registered `default_account`.
 - **CLI parity**: `python -m signal_mcp.cli accounts list|add|default|label|unlabel|remove` and `--account <alias|label|phone>` on `list`, `search`, `messages`, `export`, `sync`, and `send`.
 
-## 6. Sending Messages (`signal-cli`)
+## 6. Auto-Starting Signal Desktop & Sending / Receiving (`signal-cli`)
 
-- `signal_send_status()` -> `link_signal_device(open_browser=True)` -> `sync_signal_account(account=...)` -> `send_signal_message(recipient, message, attachments=[...], account=..., dry_run=...)`.
+- **Automatic Companion Launch (Rule 17)**: All read, search, export, and watch tools automatically detect when **Signal Desktop** is closed and launch it detached in the tray (`--start-in-tray`), waiting briefly for SQLite WAL sync so post-reboot queries never return stale data (disable with `ROSHI_SIGNAL_AUTO_START=0`, or invoke explicitly via `ensure_signal_desktop()` / `roshi-signal-export ensure-desktop`).
+- **Headless Receive & Send (`signal-cli`)**: `signal_send_status()` -> `link_signal_device(open_browser=True)` -> `sync_signal_account(account=...)` / `receive_signal_cli_messages(account=...)` -> `send_signal_message(recipient, message, attachments=[...], account=..., dry_run=...)`.
 - Always confirm recipient, account, message text, and attachments with the user before sending (`dry_run=False`).
 
 ## 7. Local-Only / Intranet (LAN) Hosting & Sanctuary Dashboard (`https://roshi.signal.local/`)

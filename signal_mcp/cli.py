@@ -8,6 +8,7 @@ import sys
 import time
 
 from .accounts import SignalAccountStore
+from .companion import ensure_signal_desktop_running
 from .desktop_app import install_local_desktop_app, open_dashboard_window
 from .desktop_db import SignalDesktopDB, strip_internal_fields
 from .exporter import export_conversation, resume_export
@@ -100,8 +101,17 @@ def main(argv: list[str] | None = None) -> int:
     p_msgs.add_argument("--media-only", action="store_true")
     p_msgs.add_argument("--account", default=argparse.SUPPRESS, help="Account alias, phone, or label")
 
-    # --- Sending / Linking ---
-    sub.add_parser("send-status", help="Check signal-cli linking/sending status")
+    # --- Sending / Linking / Companion ---
+    p_ens = sub.add_parser("ensure-desktop", help="Detect if Signal Desktop is running and auto-start it in tray if closed")
+    p_ens.add_argument("--wait", type=float, default=None, help="Max seconds to wait for WAL sync")
+    p_ens.add_argument("--force", action="store_true", help="Ignore cooldown / ROSHI_SIGNAL_AUTO_START")
+
+    sub.add_parser("send-status", help="Check signal-cli linking/sending status and Signal Desktop status")
+
+    p_recv = sub.add_parser("receive-cli", help="Receive pending messages headlessly via signal-cli -o json receive")
+    p_recv.add_argument("--account", default=argparse.SUPPRESS, help="Account alias, label, or E.164 phone number")
+    p_recv.add_argument("--timeout", type=int, default=3, help="Receive timeout in seconds")
+    p_recv.add_argument("--include-outgoing", action="store_true")
 
     p_link = sub.add_parser("link", help="Link signal-cli as a Signal device (generates QR PNG + HTML)")
     p_link.add_argument("--name", default="Roshi-Signal-MCP")
@@ -221,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
     account_store = SignalAccountStore()
 
     signal_dir = args.signal_dir
-    if signal_dir is None and args.cmd in ("list", "export", "resume-export", "search", "messages", "watch"):
+    if signal_dir is None and args.cmd in ("list", "export", "resume-export", "search", "messages", "watch", "ensure-desktop"):
         signal_dir = account_store.resolve_desktop_dir(args.account)
 
     db = SignalDesktopDB(signal_dir, policy=policy)
@@ -365,6 +375,34 @@ def main(argv: list[str] | None = None) -> int:
         )
         res["messages"] = strip_internal_fields(res["messages"])
         print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "ensure-desktop":
+        print(
+            json.dumps(
+                ensure_signal_desktop_running(
+                    signal_dir=db.signal_dir,
+                    sync_wait_seconds=args.wait,
+                    force=args.force,
+                ),
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+        return 0
+
+    if args.cmd == "receive-cli":
+        print(
+            json.dumps(
+                sender.receive_cli_messages(
+                    account=args.account,
+                    receive_timeout=args.timeout,
+                    include_outgoing=args.include_outgoing,
+                ),
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
         return 0
 
     if args.cmd == "send-status":

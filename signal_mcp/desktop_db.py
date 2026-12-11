@@ -33,6 +33,7 @@ from cryptography.hazmat.primitives import padding as sym_padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from .companion import default_signal_desktop_dir, ensure_signal_desktop_running
 from .policy import PrivacyPolicy
 
 
@@ -67,14 +68,7 @@ def _dpapi_unprotect(data: bytes) -> bytes:
 
 
 def _default_signal_dir() -> Path:
-    env_dir = os.environ.get("SIGNAL_DESKTOP_DIR")
-    if env_dir:
-        return Path(env_dir)
-    if sys.platform == "win32":
-        return Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "Signal"
-    if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "Signal"
-    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "Signal"
+    return default_signal_desktop_dir()
 
 
 def _decrypt_electron_cbc(enc_key: bytes, password: bytes, iterations: int) -> str:
@@ -181,11 +175,17 @@ class SignalDesktopDB:
         self,
         signal_dir: str | Path | None = None,
         policy: PrivacyPolicy | None = None,
+        auto_start_desktop: bool | None = None,
     ):
         self.signal_dir = Path(signal_dir) if signal_dir else _default_signal_dir()
         self.db_path = self.signal_dir / "sql" / "db.sqlite"
         self.attachments_dir = self.signal_dir / "attachments.noindex"
         self.policy = policy or PrivacyPolicy()
+        if auto_start_desktop is None:
+            self.auto_start_desktop = "PYTEST_CURRENT_TEST" not in os.environ
+        else:
+            self.auto_start_desktop = bool(auto_start_desktop)
+        self.last_companion_status: dict[str, Any] | None = None
         self._db_key: str | None = None
 
     def get_db_key(self) -> str:
@@ -265,9 +265,14 @@ class SignalDesktopDB:
 
     @contextmanager
     def connect(self) -> Iterator[sqlcipher3.Connection]:
-        """Open a live read-only SQLCipher connection (with temp-snapshot fallback if locked)."""
+        """Open a live read-only SQLCipher connection (auto-starting Signal Desktop if stopped)."""
+        if self.auto_start_desktop:
+            self.last_companion_status = ensure_signal_desktop_running(signal_dir=self.signal_dir)
         if not self.db_path.exists():
-            raise FileNotFoundError(f"Signal Desktop database not found at {self.db_path}")
+            extra = ""
+            if self.last_companion_status and self.last_companion_status.get("status") == "not_installed":
+                extra = " (Signal Desktop is not installed; use receive_signal_cli_messages / sync_signal_account for headless signal-cli)"
+            raise FileNotFoundError(f"Signal Desktop database not found at {self.db_path}{extra}")
 
         key = self.get_db_key()
         temp_dir: str | None = None

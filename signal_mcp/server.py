@@ -18,6 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from .accounts import SignalAccountStore
+from .companion import ensure_signal_desktop_running
 from .desktop_app import open_dashboard_window
 from .desktop_db import SignalDesktopDB, strip_internal_fields
 from .exporter import export_conversation as run_export
@@ -828,9 +829,39 @@ def manage_signal_watcher(
 
 
 @mcp.tool(
+    title="Ensure Signal Desktop Running",
+    description=(
+        "Detect if Signal Desktop is running and auto-start it cleanly in the background/tray "
+        "(--start-in-tray, detached) if closed, waiting briefly for SQLite WAL sync. "
+        "Note: read/search/export/watch tools already invoke this automatically."
+    ),
+    annotations=ToolAnnotations(
+        title="Ensure Signal Desktop Running",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
+)
+def ensure_signal_desktop(
+    account: str | None = None,
+    sync_wait_seconds: float | None = None,
+    force: bool = False,
+) -> dict[str, Any]:
+    """Ensure the Signal Desktop companion app is running for live database reads."""
+    target_db = _get_db(account)
+    return ensure_signal_desktop_running(
+        signal_dir=target_db.signal_dir,
+        sync_wait_seconds=sync_wait_seconds,
+        force=force,
+    )
+
+
+@mcp.tool(
     title="Signal Send Status",
     description=(
-        "Check whether signal-cli is installed and linked to a Signal account so messages can be sent."
+        "Check whether signal-cli is installed and linked to a Signal account so messages can be sent, "
+        "plus live Signal Desktop companion process status."
     ),
     annotations=ToolAnnotations(
         title="Signal Send Status",
@@ -841,7 +872,7 @@ def manage_signal_watcher(
     ),
 )
 def signal_send_status() -> dict[str, Any]:
-    """Return signal-cli installation status, linked accounts, and active linking session info."""
+    """Return signal-cli installation status, linked accounts, active linking info, and Signal Desktop status."""
     return sender.get_status()
 
 
@@ -876,6 +907,34 @@ def link_signal_device(
         device_name=device_name,
         qr_output_path=qr_output_path,
         open_browser=open_browser,
+    )
+
+
+@mcp.tool(
+    title="Receive Headless Signal CLI Messages",
+    description=(
+        "Receive and return pending Signal messages directly via `signal-cli -o json receive` "
+        "(enforcing ignore lists and redaction rules, and caching to cli_inbox.jsonl). "
+        "Useful as a headless fallback when Signal Desktop is unavailable."
+    ),
+    annotations=ToolAnnotations(
+        title="Receive Headless Signal CLI Messages",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=False,
+        open_world_hint=True,
+    ),
+)
+def receive_signal_cli_messages(
+    account: str | None = None,
+    receive_timeout: int = 3,
+    include_outgoing: bool = False,
+) -> dict[str, Any]:
+    """Fetch pending incoming messages via signal-cli headless receive."""
+    return sender.receive_cli_messages(
+        account=account,
+        receive_timeout=receive_timeout,
+        include_outgoing=include_outgoing,
     )
 
 

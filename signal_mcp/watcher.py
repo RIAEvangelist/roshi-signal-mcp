@@ -288,12 +288,30 @@ class WatchEngine:
                     "messages": [],
                 }
 
-            raw_msgs = self.db.get_recent_messages_since(
-                since_ms=cursor_ms,
-                conversation=conversation,
-                limit=limit,
-                include_outgoing=include_outgoing,
-            )
+            try:
+                raw_msgs = self.db.get_recent_messages_since(
+                    since_ms=cursor_ms,
+                    conversation=conversation,
+                    limit=limit,
+                    include_outgoing=include_outgoing,
+                )
+            except FileNotFoundError:
+                try:
+                    cli_res = self.sender.receive_cli_messages(include_outgoing=include_outgoing)
+                except Exception:
+                    raise
+                conv_q = conversation.strip().lower() if conversation else None
+                raw_msgs = [
+                    m
+                    for m in cli_res.get("messages", [])
+                    if (m.get("timestampMs") or 0) > cursor_ms
+                    and (
+                        not conv_q
+                        or conv_q in (m.get("conversationName") or "").lower()
+                        or conv_q == str(m.get("conversationId") or "").lower()
+                        or conv_q == str(m.get("conversationE164") or "").lower()
+                    )
+                ]
             new_msgs = [m for m in raw_msgs if m["id"] not in processed]
 
             if advance_cursor and new_msgs:

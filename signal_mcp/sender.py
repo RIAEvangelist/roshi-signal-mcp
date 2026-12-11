@@ -25,7 +25,9 @@ from typing import Any
 import qrcode
 
 from .accounts import SignalAccountStore
-from .desktop_db import SignalDesktopDB
+from .companion import find_signal_desktop_binary, is_signal_desktop_running
+from .desktop_db import SignalDesktopDB, format_timestamp
+from .policy import DEFAULT_STATE_DIR
 
 _DEFAULT_QR_PATH = Path(tempfile.gettempdir()) / "signal_desktop_mcp" / "signal_link_qr.png"
 
@@ -78,10 +80,12 @@ class SignalSender:
         self,
         desktop_db: SignalDesktopDB | None = None,
         account_store: SignalAccountStore | None = None,
+        cli_inbox_path: str | Path | None = None,
     ):
         self.desktop_db = desktop_db or SignalDesktopDB()
         self.policy = self.desktop_db.policy
         self.account_store = account_store or SignalAccountStore()
+        self.cli_inbox_path = Path(cli_inbox_path) if cli_inbox_path else (DEFAULT_STATE_DIR / "cli_inbox.jsonl")
         self.wsl_distro = os.environ.get("SIGNAL_CLI_WSL_DISTRO", "Ubuntu")
         self._active_link: _LinkSession | None = None
 
@@ -178,6 +182,9 @@ class SignalSender:
                 "stderrTail": self._active_link.stderr_tail[-5:],
             }
 
+        sig_running, sig_pids = is_signal_desktop_running()
+        _, sig_bin = find_signal_desktop_binary()
+
         status: dict[str, Any] = {
             "installed": True,
             "backend": kind,
@@ -189,6 +196,12 @@ class SignalSender:
             "registeredAccounts": registry.get("accounts", []),
             "readyToSend": bool(default_account),
             "activeLinkSession": link_info,
+            "signalDesktop": {
+                "installed": bool(sig_bin),
+                "running": sig_running,
+                "pids": sig_pids,
+                "binary": sig_bin,
+            },
         }
         if account_error:
             status["accountSelectionWarning"] = account_error
@@ -327,17 +340,164 @@ class SignalSender:
             "Call link_signal_device first and scan the QR code from Signal on your phone."
         )
 
+    def _parse_receive_output(
+        self,
+        stdout: str,
+        *,
+        include_outgoing: bool = False,
+    ) -> list[dict[str, Any]]:
+        """Parse NDJSON lines from `signal-cli -o json receive`, enforcing PrivacyPolicy."""
+        parsed_msgs: list[dict[str, Any]] = []
+        for raw_line in (stdout or "").splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                item = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(item, dict):
+                continue
+            env = item.get("envelope")
+            if not isinstance(env, dict):
+                continue
+
+            data_msg = env.get("dataMessage")
+            sync_msg = (env.get("syncMessage") or {}).get("sentMessage") if isinstance(env.get("syncMessage"), dict) else None
+
+            if isinstance(data_msg, dict):
+                mtype = "incoming"
+                payload = data_msg
+                sender_name = str(env.get("sourceName") or env.get("sourceNumber") or env.get("source") or "Unknown")
+                sender_id = str(env.get("sourceUuid") or env.get("source") or "")
+                sender_e164 = env.get("sourceNumber")
+                conv_fallback = sender_name
+                conv_e164 = sender_e164
+            elif isinstance(sync_msg, dict) and include_outgoing:
+                mtype = "outgoing"
+                payload = sync_msg
+                sender_name = "Me"
+                sender_id = "me"
+                sender_e164 = None
+                conv_fallback = str(sync_msg.get("destinationNumber") or sync_msg.get("destination") or "Unknown")
+                conv_e164 = sync_msg.get("destinationNumber")
+            else:
+                continue
+
+            body = payload.get("message") or ""
+            raw_atts = payload.get("attachments") or []
+            if not body and not raw_atts:
+                continue
+
+            group_info = payload.get("groupInfo") if isinstance(payload.get("groupInfo"), dict) else {}
+            group_id = group_info.get("groupId")
+            conv_name = str(group_info.get("groupName") or group_id or conv_fallback)
+            conv_row = {
+                "id": group_id or sender_id or conv_e164 or conv_name,
+                "displayName": conv_name,
+                "name": conv_name,
+                "groupId": group_id,
+                "e164": conv_e164,
+                "type": "group" if group_id else "private",
+            }
+            if self.policy.is_conversation_ignored(conv_row):
+                continue
+
+            sender_cands = [sender_name, sender_id, sender_e164, env.get("source")]
+            att_dicts = [
+                {
+                    "index": idx,
+                    "contentType": a.get("contentType"),
+                    "fileName": a.get("filename") or a.get("fileName"),
+                    "caption": a.get("caption"),
+                    "size": a.get("size"),
+                    "id": a.get("id"),
+                }
+                for idx, a in enumerate(raw_atts)
+                if isinstance(a, dict)
+            ]
+            if self.policy.is_message_ignored(
+                sender_candidates=sender_cands,
+                body=body,
+                attachments=att_dicts,
+            ):
+                continue
+
+            ts_ms = payload.get("timestamp") or env.get("timestamp")
+            conv_name_red, _ = self.policy.redact_text(conv_name)
+            msg_dict: dict[str, Any] = {
+                "id": f"cli-{ts_ms or 0}-{sender_id or conv_name}",
+                "source": "signal-cli",
+                "timestamp": format_timestamp(ts_ms),
+                "timestampMs": ts_ms,
+                "type": mtype,
+                "sender": sender_name,
+                "senderId": sender_id,
+                "senderE164": sender_e164,
+                "conversationId": conv_row["id"],
+                "conversationName": conv_name_red,
+                "conversationGroupId": group_id,
+                "conversationE164": conv_e164,
+                "body": body,
+                "attachments": att_dicts,
+            }
+            redacted_msg, _ = self.policy.redact_message(msg_dict)
+            parsed_msgs.append(redacted_msg)
+        return parsed_msgs
+
+    def _append_cli_inbox(self, messages: list[dict[str, Any]]) -> None:
+        if not messages:
+            return
+        try:
+            self.cli_inbox_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.cli_inbox_path.open("a", encoding="utf-8") as fh:
+                for m in messages:
+                    fh.write(json.dumps(m, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+
+    def receive_cli_messages(
+        self,
+        account: str | None = None,
+        receive_timeout: int = 3,
+        *,
+        include_outgoing: bool = False,
+        persist_inbox: bool = True,
+    ) -> dict[str, Any]:
+        """Receive pending Signal messages headlessly via `signal-cli -o json receive`."""
+        acct = self._require_account(account)
+        recv_res = self._run(
+            ["-o", "json", "-a", acct, "receive", "-t", str(max(1, int(receive_timeout)))],
+            timeout=max(1, int(receive_timeout)) + 30,
+        )
+        messages = self._parse_receive_output(recv_res.stdout, include_outgoing=include_outgoing)
+        if persist_inbox and messages:
+            self._append_cli_inbox(messages)
+        return {
+            "account": acct,
+            "receiveOk": recv_res.returncode == 0,
+            "stderr": recv_res.stderr.strip() or None,
+            "count": len(messages),
+            "messages": messages,
+            "cliInboxPath": str(self.cli_inbox_path) if messages else None,
+        }
+
     def sync_account(self, account: str | None = None, receive_timeout: int = 3) -> dict[str, Any]:
         """Request contact/group sync from primary device and receive pending messages."""
         acct = self._require_account(account)
         sync_res = self._run(["-a", acct, "sendSyncRequest"], timeout=30)
         recv_res = self._run(["-o", "json", "-a", acct, "receive", "-t", str(receive_timeout)], timeout=receive_timeout + 30)
+        received = self._parse_receive_output(recv_res.stdout, include_outgoing=True)
+        if received:
+            self._append_cli_inbox(received)
         groups = self.list_groups(acct)
         return {
             "account": acct,
             "syncRequestOk": sync_res.returncode == 0,
             "syncStderr": sync_res.stderr.strip() or None,
             "receiveOk": recv_res.returncode == 0,
+            "receivedCount": len(received),
+            "receivedMessages": received,
             "groupCount": len(groups),
             "groups": groups[:50],
         }
