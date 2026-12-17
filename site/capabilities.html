@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040915">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Roshi's Signal MCP — Read, search, export, redact, watch, and send Signal Desktop messages from Antigravity, Codex, Claude, Cursor, or any MCP client.">
+  <meta name="robots" content="index, follow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://glama.ai; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <link rel="canonical" href="https://riaevangelist.github.io/roshi-signal-mcp/">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+  <link rel="stylesheet" href="styles.css">
+  <meta name="author" content="RIAEvangelist (Roshi)">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:site_name" content="Roshi's Signal MCP">
+  <meta property="og:title" content="Roshi's Signal MCP — Local Signal Export, Privacy Redaction &amp; Watch Automation">
+  <meta property="og:description" content="One-command Antigravity, Claude Code &amp; Codex plugin and cross-client MCP 2.x server for Signal Desktop 7.x/8.x: direct search, resumable media exports, strict ignore lists, text redaction, watch triggers, and optional sending.">
+  <meta property="og:url" content="https://riaevangelist.github.io/roshi-signal-mcp/">
+  <meta property="og:image" content="https://riaevangelist.github.io/roshi-signal-mcp/assets/og-preview.jpg">
+  <meta property="og:image:secure_url" content="https://riaevangelist.github.io/roshi-signal-mcp/assets/og-preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Roshi's Signal MCP — Zen Buddhist Roshi meditating with glowing Signal emblem in cosmic mudra">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Roshi's Signal MCP — Local Signal Export, Privacy Redaction &amp; Watch Automation">
+  <meta name="twitter:description" content="Read, search, export, redact, watch, and send Signal Desktop messages from Antigravity, Codex, Claude, Cursor, or any MCP client.">
+  <meta name="twitter:image" content="https://riaevangelist.github.io/roshi-signal-mcp/assets/og-preview.jpg">
+  <meta name="twitter:image:alt" content="Roshi's Signal MCP — Zen Buddhist Roshi meditating with glowing Signal emblem in cosmic mudra">
+  <title>Capabilities & Watch — Roshi's Signal MCP</title>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header" data-site-header>
+    <div class="header-inner" data-header-inner>
+      <a class="site-brand" href="index.html">
+        <img src="assets/logo.png" alt="" width="34" height="34">
+        <span><strong>Roshi's Signal MCP</strong><small>v0.4.2 · MCP 2.x</small></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <span class="menu-glyph" aria-hidden="true">☰</span>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto" data-site-menu>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="clients.html">All AIs &amp; Install</a></li>
+          <li><a href="capabilities.html" aria-current="page">Capabilities &amp; Watch</a></li>
+          <li><a href="privacy.html">Privacy &amp; Security</a></li>
+          <li><a href="tools.html">27 MCP Tools</a></li>
+          <li><a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+<section id="capabilities" class="section-shell" aria-labelledby="capabilities-title">
+      <div class="section-heading">
+        <p class="eyebrow">Built for Signal Desktop 7.x / 8.x</p>
+        <h2 id="capabilities-title">Core capabilities</h2>
+        <p>Live WAL-safe reads while Signal Desktop stays open, cross-platform OS key unwrapping, and crash-safe media decryption.</p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card">
+          <span class="card-kicker">01 · Direct Search</span>
+          <h3>Query SQLite directly with ±N context</h3>
+          <p>Filter by keyword, regex, conversation, sender, media presence, and inclusive date ranges (<code>until="YYYY-MM-DD"</code> covers the full day). Include surrounding messages so AI sees captions next to receipt photos—without exporting the whole chat first.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="card-kicker">02 · Resumable Exports</span>
+          <h3>Crash-safe media decryption &amp; backfill</h3>
+          <p>Decrypts Signal Desktop <code>version = 2</code> blobs (AES-256-CBC + HMAC-SHA256 + padding trim) atomically via <code>.part</code> files into chronological <code>media/</code>, JSON, Markdown, and a searchable HTML gallery. Call <code>resume_export</code> anytime to repair interrupted runs or backfill newly downloaded attachments.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="card-kicker">03 · Privacy Boundary</span>
+          <h3>Strict ignore lists &amp; lockable redaction</h3>
+          <p>Block entire chats, contacts (even inside shared groups), keywords, or regexes from every read, search, export, watcher, and send. Redact SSNs, Luhn-valid cards, emails, phones, API keys, and custom terms—and run <code>policy lock</code> from CLI so AI callers can never weaken rules.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="card-kicker">04 · Watch &amp; Send</span>
+          <h3>Declarative triggers &amp; linked-device send</h3>
+          <p>Define rules in plain English: when a message matches a person, group, keyword, regex, or photo, automatically reply on Signal, incrementally export media, launch an Antigravity conversation, or run a CLI command like <code>codex exec</code>. Pair <code>signal-cli</code> with one browser QR scan.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="card-kicker">05 · Multi-Account Registry</span>
+          <h3>Multiple profiles, labels &amp; env routing</h3>
+          <p>Register multiple linked <code>signal-cli</code> numbers and local Signal Desktop profile directories in <code>~/.roshi-signal-mcp/accounts.json</code> (metadata only, never DB keys). Manage accounts visually at <code>https://roshi.signal.local/</code> with live in-window QR device linking, or route via alias, phone, custom label, or <code>SIGNAL_ACCOUNT</code> / <code>ROSHI_ACCOUNT</code> / <code>AGY_ACCOUNT</code>.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="card-kicker">06 · Companion Auto-Start &amp; Headless Receive</span>
+          <h3>Tray auto-launch &amp; <code>signal-cli receive</code></h3>
+          <p>Detects when Signal Desktop is closed (e.g. after reboot) and launches it detached in the tray (<code>Signal.exe --start-in-tray</code>, <code>open -g -a Signal</code>, or <code>signal-desktop --start-in-tray</code>) with SQLite WAL sync wait via <code>ensure_signal_desktop</code>. When Desktop is unavailable, <code>receive_signal_cli_messages</code> ingests incoming messages headlessly via <code>signal-cli -o json receive</code> under the exact same ignore &amp; redaction policy.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="card-kicker">07 · Sanctuary Dashboard &amp; LAN Pairing</span>
+          <h3>Native desktop PWA &amp; offline QR Intranet</h3>
+          <p>Launch <code>https://roshi.signal.local/</code> as a native desktop app / installed PWA via <code>open_dashboard</code> with branded OS process identity and custom Roshi icon. Opt-in Intranet (LAN) mode provides <strong>100% offline QR codes</strong>, HttpOnly cookie pairing, port-free machine &amp; single-label mDNS (<code>&lt;machine&gt;.roshi.signal.local</code>), <code>/trust</code> LAN CA bootstrap, unknown-host 404, and open-port fallback.</p>
+        </article>
+      </div>
+    </section>
+
+<section id="watch" class="section-shell" aria-labelledby="watch-title">
+      <div class="section-heading">
+        <p class="eyebrow">Real-time or scheduled reactions</p>
+        <h2 id="watch-title">Watch &amp; trigger automation</h2>
+        <p>Ask Antigravity or Codex in plain English to react to incoming Signal messages. Every rule enforces your ignore list, scrubs text before rendering templates, deduplicates message IDs, and ignores your own outgoing messages by default to prevent reply loops.</p>
+      </div>
+
+      <div class="watch-grid">
+        <article class="feature-card">
+          <span class="card-kicker">Action · reply</span>
+          <h3>Auto-reply on Signal</h3>
+          <p>Respond immediately via linked <code>signal-cli</code> using redacted template variables like <code>{sender}</code>, <code>{conversation}</code>, and <code>{body}</code>.</p>
+        </article>
+        <article class="feature-card">
+          <span class="card-kicker">Action · export</span>
+          <h3>Auto-archive new media</h3>
+          <p>Incrementally decrypt and save new receipt photos or PDFs the moment they land in a monitored group chat.</p>
+        </article>
+        <article class="feature-card">
+          <span class="card-kicker">Action · antigravity_task</span>
+          <h3>Spawn an Antigravity task</h3>
+          <p>Launches a fresh Antigravity conversation via the local <code>ConversationService</code> API with the redacted message and extracted attachment paths.</p>
+        </article>
+        <article class="feature-card">
+          <span class="card-kicker">Action · command</span>
+          <h3>Run Codex or any local CLI</h3>
+          <p>Execute <code>codex exec</code>, Python scripts, or local hooks with <code>SIGNAL_SENDER</code>, <code>SIGNAL_BODY</code>, and <code>SIGNAL_ATTACHMENT_PATHS</code> env vars.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+<footer class="site-footer section-shell">
+    <p><strong>Roshi's Signal MCP</strong> (<code>roshi-signal-mcp</code> v0.4.2) · MIT License · Local-first Signal Desktop Plugin &amp; MCP Server · Canonical Dashboard: <code>https://roshi.signal.local/</code>.</p>
+    <p class="footer-links">
+      <a href="https://pypi.org/project/roshi-signal-mcp/" target="_blank" rel="noreferrer">PyPI</a> ·
+      <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">Official MCP Registry</a> ·
+      <a href="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">Glama Directory</a> ·
+      <a href="https://mcp.so/servers/roshi-mcp-server" target="_blank" rel="noreferrer">MCP.so</a> ·
+      <a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">GitHub Repository</a> ·
+      <a href="#top">Back to top &uarr;</a>
+    </p>
+  </footer>
+</body>
+</html>
