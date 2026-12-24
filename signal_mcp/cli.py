@@ -168,6 +168,15 @@ def main(argv: list[str] | None = None) -> int:
     pw_add.add_argument("--export-dir", default=None, help="Auto-export chat/media into this directory")
     pw_add.add_argument("--command", default=None, help="Shell command template to execute")
     pw_add.add_argument("--antigravity-prompt", default=None, help="Prompt template to launch an Antigravity conversation")
+    pw_add.add_argument("--cadence", action="store_true", help="Register adaptive burst cadence in roshi-emissary-mcp")
+    pw_add.add_argument("--auto-star", action="store_true", help="Star owning Antigravity conversation while rule is enabled")
+    pw_add.add_argument("--conversation-id", default=None, help="Optional Antigravity conversation ID for --auto-star")
+    pw_add.add_argument("--hot-conversation", action="store_true", help="Pin matched conversation in delta probes")
+
+    pw_probe = wsub.add_parser("probe", help="Run a cheap SQLCipher watermark delta probe (Emissary-compatible JSON)")
+    pw_probe.add_argument("--hot-conversation", action="append", dest="hot_conversations", default=[])
+    pw_probe.add_argument("--force-all", action="store_true")
+    pw_probe.add_argument("--advance-cursor", action="store_true")
 
     pw_en = wsub.add_parser("enable", help="Enable a watch rule")
     pw_en.add_argument("rule_id")
@@ -509,8 +518,20 @@ def main(argv: list[str] | None = None) -> int:
                 has_media=args.has_media,
                 include_outgoing=args.include_outgoing,
                 cooldown_seconds=args.cooldown,
+                cadence=bool(args.cadence),
+                auto_star=bool(args.auto_star),
+                conversation_id=args.conversation_id,
+                hot_conversation=bool(args.hot_conversation),
             )
             print(json.dumps(rule, indent=2, ensure_ascii=False))
+        elif wc == "probe":
+            res = watcher.delta_probe(
+                hot_conversations=args.hot_conversations or None,
+                force_all=bool(args.force_all),
+                advance_cursor=bool(args.advance_cursor),
+            )
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+            return 0 if res.get("status") == "ok" else 1
         elif wc == "enable":
             print(json.dumps(watcher.set_rule_enabled(args.rule_id, True), indent=2, ensure_ascii=False))
         elif wc == "disable":

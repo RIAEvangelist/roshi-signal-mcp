@@ -651,7 +651,8 @@ def list_watch_rules() -> list[dict[str, Any]]:
     description=(
         "Create a Signal watch/trigger rule (e.g. 'when I get a message from X or containing Y, "
         "reply / export / launch an Antigravity task / run a CLI command like Codex'). "
-        "Refuses rules targeting ignored conversations or senders."
+        "Supports optional `cadence` registration with roshi-emissary-mcp (https://roshi.emissary.local/) "
+        "and `auto_star` on the owning Antigravity conversation. Refuses rules targeting ignored conversations or senders."
     ),
     annotations=ToolAnnotations(
         title="Add Watch Rule",
@@ -672,6 +673,10 @@ def add_watch_rule(
     include_outgoing: bool = False,
     cooldown_seconds: int = 0,
     enabled: bool = True,
+    cadence: bool | dict[str, Any] = False,
+    auto_star: bool = False,
+    conversation_id: str | None = None,
+    hot_conversation: bool = False,
 ) -> dict[str, Any]:
     """Add a new Signal watch rule.
 
@@ -703,6 +708,10 @@ def add_watch_rule(
         include_outgoing=include_outgoing,
         cooldown_seconds=cooldown_seconds,
         enabled=enabled,
+        cadence=cadence,
+        auto_star=auto_star,
+        conversation_id=conversation_id,
+        hot_conversation=hot_conversation,
     )
 
 
@@ -789,7 +798,7 @@ def run_watch_rules_once(dry_run: bool = False, limit: int = 100) -> dict[str, A
 @mcp.tool(
     title="Manage Signal Watcher",
     description=(
-        "Start, stop, inspect, or reset the live background Signal watcher inside the MCP server."
+        "Start, stop, inspect, delta-probe, or reset the live background Signal watcher inside the MCP server."
     ),
     annotations=ToolAnnotations(
         title="Manage Signal Watcher",
@@ -803,13 +812,19 @@ def manage_signal_watcher(
     action: str = "status",
     poll_interval_seconds: float = 3.0,
     since: str | None = None,
+    hot_conversations: list[str] | None = None,
+    force_all: bool = False,
+    advance_cursor: bool = False,
 ) -> dict[str, Any]:
     """Control the live background Signal watcher.
 
     Args:
-        action: 'status', 'start', 'stop', or 'reset_cursor'.
+        action: 'status', 'start', 'stop', 'delta_probe', or 'reset_cursor'.
         poll_interval_seconds: Poll interval for 'start' (min 1.0s, default 3.0s).
         since: For 'reset_cursor', ISO date/relative duration ('10m') or omit to set cursor to now.
+        hot_conversations: Optional conversation names/IDs pinned during 'delta_probe'.
+        force_all: If True, bypass watermark skip cache during 'delta_probe'.
+        advance_cursor: If True, advance watch cursor after returning unseen messages in 'delta_probe'.
     """
     act = action.strip().lower()
     if act == "status":
@@ -818,9 +833,15 @@ def manage_signal_watcher(
         return watcher.start_background(poll_interval=poll_interval_seconds)
     if act == "stop":
         return watcher.stop_background()
+    if act == "delta_probe":
+        return watcher.delta_probe(
+            hot_conversations=hot_conversations,
+            force_all=force_all,
+            advance_cursor=advance_cursor,
+        )
     if act == "reset_cursor":
         return watcher.reset_cursor(since=since)
-    raise ValueError("Invalid action. Use 'status', 'start', 'stop', or 'reset_cursor'.")
+    raise ValueError("Invalid action. Use 'status', 'start', 'stop', 'delta_probe', or 'reset_cursor'.")
 
 
 # ----------------------------------------------------------------------

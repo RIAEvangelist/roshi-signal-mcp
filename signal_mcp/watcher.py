@@ -29,6 +29,17 @@ from .desktop_db import SignalDesktopDB, format_timestamp, strip_internal_fields
 from .exporter import export_conversation
 from .policy import DEFAULT_STATE_DIR, PrivacyPolicy
 from .sender import SignalSender
+from .watch_delta import (
+    build_probe_envelope,
+    compute_delta_hash,
+    default_delta_snapshot_path,
+    diff_delta_snapshots,
+    load_delta_snapshots,
+    maybe_register_emissary_cadence,
+    maybe_star_conversation,
+    save_delta_snapshots,
+    should_unstar_for_rule,
+)
 
 DEFAULT_RULES_PATH = DEFAULT_STATE_DIR / "watch_rules.json"
 DEFAULT_WATCH_STATE_PATH = DEFAULT_STATE_DIR / "watch_state.json"
@@ -152,6 +163,10 @@ class WatchEngine:
         include_outgoing: bool = False,
         cooldown_seconds: int = 0,
         enabled: bool = True,
+        cadence: bool | dict[str, Any] = False,
+        auto_star: bool = False,
+        conversation_id: str | None = None,
+        hot_conversation: bool = False,
     ) -> dict[str, Any]:
         if not name or not name.strip():
             raise ValueError("Rule 'name' cannot be empty.")
@@ -192,11 +207,32 @@ class WatchEngine:
             ac["type"] = atype
             clean_actions.append(ac)
 
-        rule = {
+        cadence_reg = maybe_register_emissary_cadence(
+            cadence,
+            conversation=conversation.strip() if conversation else None,
+            rule_name=name.strip(),
+            channel="signal",
+            label_prefix="Signal Desktop",
+            module_cli="signal_mcp.cli",
+            hot_flag="--hot-conversation",
+        )
+        star_meta: dict[str, Any] = {"enabled": False}
+        if auto_star:
+            s_res = maybe_star_conversation(conversation_id, starred=True)
+            star_meta = {
+                "enabled": True,
+                "conversationId": str(s_res.get("conversation_id") or conversation_id or ""),
+                "status": str(s_res.get("status") or ""),
+                "wasAlreadyStarred": bool(s_res.get("was_already_starred", False)),
+                "autoStarred": bool(s_res.get("changed", False)),
+            }
+
+        rule: dict[str, Any] = {
             "id": f"rule-{uuid.uuid4().hex[:8]}",
             "name": name.strip(),
             "enabled": bool(enabled),
             "createdAt": _now_iso(),
+            "hotConversation": bool(hot_conversation or bool(conversation)),
             "match": {
                 "conversation": conversation.strip() if conversation else None,
                 "sender": sender.strip() if sender else None,
@@ -208,6 +244,10 @@ class WatchEngine:
             "cooldownSeconds": max(0, int(cooldown_seconds)),
             "actions": clean_actions,
         }
+        if cadence:
+            rule["cadence"] = cadence_reg
+        if auto_star:
+            rule["autoStar"] = star_meta
 
         with self._lock:
             rules = self._load_rules()
@@ -221,16 +261,55 @@ class WatchEngine:
         return rule
 
     def set_rule_enabled(self, rule_id: str, enabled: bool) -> dict[str, Any]:
+        unstar_cid = ""
+        restar_cid = ""
+        matched: dict[str, Any] | None = None
         with self._lock:
             rules = self._load_rules()
             for r in rules:
                 if r.get("id") == rule_id or r.get("name", "").lower() == rule_id.lower():
                     r["enabled"] = bool(enabled)
+                    matched = r
+                    if not enabled:
+                        unstar_cid = should_unstar_for_rule(rules, r, id_key="id")
+                    else:
+                        meta = r.get("autoStar") if isinstance(r.get("autoStar"), dict) else {}
+                        if meta.get("enabled") and meta.get("conversationId"):
+                            restar_cid = str(meta["conversationId"])
                     self._save_rules(rules)
-                    return r
-        raise LookupError(f"Watch rule '{rule_id}' not found.")
+                    break
+        if matched is None:
+            raise LookupError(f"Watch rule '{rule_id}' not found.")
+        if unstar_cid:
+            maybe_star_conversation(unstar_cid, starred=False)
+            with self._lock:
+                rules = self._load_rules()
+                for r in rules:
+                    if r.get("id") == matched.get("id") and isinstance(r.get("autoStar"), dict):
+                        r["autoStar"]["status"] = "unstarred"
+                        r["autoStar"]["autoStarred"] = False
+                        matched = r
+                        self._save_rules(rules)
+                        break
+        elif restar_cid:
+            s_res = maybe_star_conversation(restar_cid, starred=True)
+            if isinstance(matched.get("autoStar"), dict) and s_res.get("status") == "starred":
+                with self._lock:
+                    rules = self._load_rules()
+                    for r in rules:
+                        if r.get("id") == matched.get("id") and isinstance(r.get("autoStar"), dict):
+                            prior_status = str(r["autoStar"].get("status") or "")
+                            if prior_status == "unstarred":
+                                r["autoStar"]["wasAlreadyStarred"] = bool(s_res.get("was_already_starred", False))
+                                r["autoStar"]["autoStarred"] = bool(s_res.get("changed", False))
+                            r["autoStar"]["status"] = "starred"
+                            matched = r
+                            self._save_rules(rules)
+                            break
+        return matched
 
     def delete_rule(self, rule_id: str) -> dict[str, Any]:
+        unstar_cid = ""
         with self._lock:
             rules = self._load_rules()
             kept = []
@@ -242,8 +321,261 @@ class WatchEngine:
                     kept.append(r)
             if removed is None:
                 raise LookupError(f"Watch rule '{rule_id}' not found.")
+            unstar_cid = should_unstar_for_rule(kept, removed, id_key="id")
             self._save_rules(kept)
-            return {"deleted": True, "rule": removed}
+        unstar_res = maybe_star_conversation(unstar_cid, starred=False) if unstar_cid else None
+        out: dict[str, Any] = {"deleted": True, "rule": removed}
+        if unstar_res is not None:
+            out["auto_unstar"] = unstar_res
+        return out
+
+    def hot_conversations(self, *, extra: list[str] | tuple[str, ...] | None = None) -> list[str]:
+        """Collect hot conversation targets from explicit arguments and enabled watch rules."""
+        ordered: list[str] = []
+        seen: set[str] = set()
+
+        def _add(val: str | None) -> None:
+            s = str(val or "").strip()
+            if s and s.lower() not in seen:
+                seen.add(s.lower())
+                ordered.append(s)
+
+        for item in extra or ():
+            _add(item)
+        for r in self._load_rules():
+            if not r.get("enabled", True):
+                continue
+            m = r.get("match") or {}
+            if r.get("hotConversation", True) and m.get("conversation"):
+                _add(str(m["conversation"]))
+        return ordered
+
+    def delta_probe(
+        self,
+        *,
+        hot_conversations: list[str] | tuple[str, ...] | None = None,
+        force_all: bool = False,
+        advance_cursor: bool = False,
+        limit: int = 50,
+        snapshot_path: Path | str | None = None,
+    ) -> dict[str, Any]:
+        """Cheap per-conversation watermark delta probe (respects PrivacyPolicy strictly)."""
+        t0 = time.monotonic()
+        checked_at = _now_iso()
+        eff_hot = self.hot_conversations(extra=hot_conversations)
+        snap_file = (
+            Path(snapshot_path).expanduser()
+            if snapshot_path is not None
+            else default_delta_snapshot_path(self.state_path.parent, "default")
+        )
+        prev_snaps = load_delta_snapshots(snap_file)
+        errors: list[dict[str, Any]] = []
+
+        try:
+            watermarks = self.db.get_conversation_watermarks(limit=200)
+        except FileNotFoundError:
+            # Headless signal-cli fallback when Signal Desktop DB is unavailable.
+            try:
+                cli_res = self.sender.receive_cli_messages(include_outgoing=False)
+                msgs = list(cli_res.get("messages") or [])
+                by_conv: dict[str, dict[str, Any]] = {}
+                for m in msgs:
+                    cid = str(m.get("conversationId") or m.get("conversationE164") or "unknown")
+                    entry = by_conv.setdefault(
+                        cid,
+                        {
+                            "conversation_id": cid,
+                            "name": str(m.get("conversationName") or cid),
+                            "msg_count": 0,
+                            "max_sent_ts": 0,
+                            "active_at": 0,
+                            "unread_count": 1,
+                        },
+                    )
+                    entry["msg_count"] += 1
+                    ts = int(m.get("timestampMs") or 0)
+                    if ts > entry["max_sent_ts"]:
+                        entry["max_sent_ts"] = ts
+                        entry["active_at"] = ts
+                for entry in by_conv.values():
+                    entry["hash"] = compute_delta_hash(
+                        {
+                            "msg_count": entry["msg_count"],
+                            "max_sent_ts": entry["max_sent_ts"],
+                            "active_at": entry["active_at"],
+                        }
+                    )
+                watermarks = list(by_conv.values())
+                unseen_incoming = [
+                    {
+                        "conversation_id": str(m.get("conversationId") or ""),
+                        "conversation_label": str(m.get("conversationName") or m.get("conversationId") or ""),
+                        "message_id": str(m.get("id") or ""),
+                        "sender": str(m.get("sender") or "Unknown"),
+                        "preview": str(m.get("body") or "")[:220],
+                        "message_ts": round(float(m.get("timestampMs") or 0) / 1000.0, 3)
+                        if m.get("timestampMs")
+                        else time.time(),
+                    }
+                    for m in msgs[:limit]
+                ]
+                unseen_ids = [x["message_id"] for x in unseen_incoming if x["message_id"]]
+                plan = diff_delta_snapshots(
+                    prev_snaps,
+                    watermarks,
+                    key_field="conversation_id",
+                    hash_field="hash",
+                    unread_field="unread_count",
+                    hot_ids=eff_hot,
+                    force_all=force_all,
+                )
+                try:
+                    save_delta_snapshots(snap_file, plan["next_snapshots"])
+                except Exception:
+                    pass
+                self._last_poll_at = checked_at
+                return build_probe_envelope(
+                    status="ok",
+                    checked_at=checked_at,
+                    elapsed_seconds=time.monotonic() - t0,
+                    checked_items=plan["to_fetch_ids"],
+                    skipped_items=plan["skipped_ids"],
+                    changed_items=plan["changed_ids"],
+                    unseen_incoming=unseen_incoming,
+                    unseen_ids=unseen_ids,
+                    any_changed=bool(plan["changed_ids"]),
+                    new_activity=bool(plan["changed_ids"] or unseen_incoming),
+                    errors=[],
+                    source="signal_cli_fallback",
+                    hot_conversations=eff_hot,
+                    snapshot_path=str(snap_file),
+                    delta_plan={
+                        "full_sweep": plan["full_sweep"],
+                        "fallback_reason": plan["fallback_reason"],
+                        "selected_count": len(plan["to_fetch_ids"]),
+                        "skipped_count": len(plan["skipped_ids"]),
+                    },
+                )
+            except Exception as exc:
+                return build_probe_envelope(
+                    status="error",
+                    checked_at=checked_at,
+                    elapsed_seconds=time.monotonic() - t0,
+                    checked_items=[],
+                    skipped_items=[],
+                    changed_items=[],
+                    unseen_incoming=[],
+                    unseen_ids=[],
+                    any_changed=False,
+                    errors=[{"error": str(exc)}],
+                    hot_conversations=eff_hot,
+                    snapshot_path=str(snap_file),
+                )
+
+        plan = diff_delta_snapshots(
+            prev_snaps,
+            watermarks,
+            key_field="conversation_id",
+            hash_field="hash",
+            unread_field="unread_count",
+            hot_ids=eff_hot,
+            force_all=force_all,
+        )
+        to_fetch = list(plan["to_fetch_ids"])
+        skipped_ids = list(plan["skipped_ids"])
+        changed_ids = list(plan["changed_ids"])
+
+        unseen_incoming = []
+        unseen_ids = []
+        with self._lock:
+            state = self._load_state()
+            cursor_ms = state.get("cursorMs")
+            processed = set(state.get("processedIds", []))
+            if cursor_ms is None:
+                if advance_cursor:
+                    state["cursorMs"] = int(time.time() * 1000)
+                    self._save_state(state)
+            else:
+                collected: list[dict[str, Any]] = []
+                for cid in to_fetch:
+                    # Only inspect changed/hot/cold conversations — never touch dormant unchanged chats.
+                    reasons = plan["reasons_by_id"].get(cid, [])
+                    if not (
+                        plan["full_sweep"]
+                        or "changed" in reasons
+                        or "hot" in reasons
+                        or "cold_cache" in reasons
+                        or "unread" in reasons
+                    ):
+                        continue
+                    try:
+                        raw_msgs = self.db.get_recent_messages_since(
+                            since_ms=cursor_ms,
+                            conversation=cid,
+                            limit=limit,
+                            include_outgoing=False,
+                        )
+                        collected.extend(m for m in raw_msgs if m["id"] not in processed)
+                    except PermissionError:
+                        continue
+                    except Exception as exc:
+                        errors.append({"conversation_id": cid, "error": str(exc)})
+                collected.sort(key=lambda m: int(m.get("timestampMs") or 0))
+                collected = collected[:limit]
+                clean_msgs = strip_internal_fields(collected)
+                for m in clean_msgs:
+                    mid = str(m.get("id") or "")
+                    if mid:
+                        unseen_ids.append(mid)
+                    unseen_incoming.append(
+                        {
+                            "conversation_id": str(m.get("conversationId") or ""),
+                            "conversation_label": str(m.get("conversationName") or m.get("conversationId") or ""),
+                            "message_id": mid,
+                            "sender": str(m.get("sender") or "Unknown"),
+                            "preview": str(m.get("body") or "").strip()[:220],
+                            "message_ts": round(float(m.get("timestampMs") or 0) / 1000.0, 3)
+                            if m.get("timestampMs")
+                            else time.time(),
+                        }
+                    )
+                if advance_cursor and clean_msgs:
+                    max_ts = max(
+                        [int(cursor_ms)] + [int(m.get("timestampMs") or 0) for m in clean_msgs]
+                    )
+                    state["cursorMs"] = max_ts
+                    state["processedIds"].extend(m["id"] for m in clean_msgs)
+                    self._save_state(state)
+
+        try:
+            save_delta_snapshots(snap_file, plan["next_snapshots"])
+        except Exception:
+            pass
+        self._last_poll_at = checked_at
+        return build_probe_envelope(
+            status="ok" if (watermarks or not errors) else "error",
+            checked_at=checked_at,
+            elapsed_seconds=time.monotonic() - t0,
+            checked_items=to_fetch,
+            skipped_items=skipped_ids,
+            changed_items=changed_ids,
+            unseen_incoming=unseen_incoming,
+            unseen_ids=unseen_ids,
+            any_changed=bool(changed_ids),
+            new_activity=bool(changed_ids or unseen_incoming),
+            errors=errors,
+            source="desktop_sqlcipher_watermark",
+            hot_conversations=eff_hot,
+            snapshot_path=str(snap_file),
+            delta_plan={
+                "full_sweep": plan["full_sweep"],
+                "fallback_reason": plan["fallback_reason"],
+                "selected_count": len(to_fetch),
+                "skipped_count": len(skipped_ids),
+                "cold_ids": plan["cold_ids"],
+                "hot_ids": plan["hot_ids"],
+            },
+        )
 
     def reset_cursor(self, since: str | int | None = None) -> dict[str, Any]:
         """Set the watcher cursor to 'now' (if since is None) or a specific timestamp."""

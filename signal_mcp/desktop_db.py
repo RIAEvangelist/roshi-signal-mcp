@@ -35,6 +35,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from .companion import default_signal_desktop_dir, ensure_signal_desktop_running
 from .policy import PrivacyPolicy
+from .watch_delta import compute_delta_hash
 
 
 def _dpapi_unprotect(data: bytes) -> bytes:
@@ -464,6 +465,63 @@ class SignalDesktopDB:
             if len(results) >= limit:
                 break
         return results
+
+    def get_conversation_watermarks(self, *, limit: int = 200) -> list[dict[str, Any]]:
+        """Return lightweight non-ignored per-conversation watermarks for cheap delta probing.
+
+        Strictly enforces PrivacyPolicy: ignored conversations are omitted before returning
+        or hashing, and displayed names are redacted.
+        """
+        with self.connect() as conn:
+            msg_stats = {
+                r["conversationId"]: (int(r["msg_count"] or 0), int(r["max_sent_ts"] or 0))
+                for r in conn.execute(
+                    "SELECT conversationId, COUNT(*) AS msg_count, "
+                    "MAX(COALESCE(sent_at, timestamp, received_at)) AS max_sent_ts "
+                    "FROM messages GROUP BY conversationId"
+                ).fetchall()
+            }
+            rows = conn.execute(
+                """
+                SELECT id, type, name, profileName, profileFamilyName, profileFullName,
+                       e164, serviceId, groupId, active_at
+                FROM conversations
+                ORDER BY COALESCE(active_at, 0) DESC
+                """
+            ).fetchall()
+
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            d = dict(r)
+            display = self._display_name(d)
+            d["displayName"] = display
+            if self.policy.is_conversation_ignored(d):
+                continue
+            msg_count, max_sent_ts = msg_stats.get(d["id"], (0, 0))
+            active_at = int(d.get("active_at") or 0)
+            red_name, _ = self.policy.redact_text(display)
+            fp = compute_delta_hash(
+                {
+                    "msg_count": msg_count,
+                    "max_sent_ts": max_sent_ts,
+                    "active_at": active_at,
+                }
+            )
+            out.append(
+                {
+                    "conversation_id": str(d["id"]),
+                    "name": red_name,
+                    "type": d.get("type"),
+                    "msg_count": msg_count,
+                    "max_sent_ts": max_sent_ts,
+                    "active_at": active_at,
+                    "unread_count": 0,
+                    "hash": fp,
+                }
+            )
+            if len(out) >= limit:
+                break
+        return out
 
     def resolve_conversation(self, query: str) -> dict[str, Any]:
         """Resolve a conversation by ID/groupId/e164/name or unambiguous substring.
