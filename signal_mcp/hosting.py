@@ -606,9 +606,31 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
     .status-box.ok {{ background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.45); color: #a7f3d0; }}
     .status-box.err {{ background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }}
     footer {{ text-align: center; color: var(--muted); font-size: 0.82rem; margin-top: 26px; }}
+    :focus-visible {{ outline: 3px solid var(--gold-bright); outline-offset: 3px; }}
+    main#main-content:focus {{ outline: none; }}
+    main#main-content:focus-visible {{ outline: 3px solid var(--gold-bright); outline-offset: 4px; }}
+    .skip-link {{
+      position: fixed; z-index: 1000; top: -120px; left: 16px;
+      padding: 10px 14px; border-radius: 10px;
+      background: var(--gold-bright); color: #08101c; font-weight: 700; text-decoration: none;
+    }}
+    .skip-link:focus {{ top: 14px; }}
+    .sr-only {{
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }}
+    @media (max-width: 640px) {{
+      .wrap {{ padding: 16px 12px 44px; }}
+      header.hero {{ padding: 16px; gap: 12px; }}
+      .grid, .two-col {{ grid-template-columns: minmax(0, 1fr); }}
+      .card, .modal-card {{ padding: 16px 14px; }}
+      .modal-tabs {{ flex-direction: column; }}
+      .qr-frame img {{ width: 200px; height: 200px; max-width: 100%; }}
+    }}
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <div class="wrap">
     <header class="hero">
       <div class="brand">
@@ -618,8 +640,10 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
           <div class="sub">{svc_tagline} · v{svc_version} · Sanctuary Status &amp; Hosting</div>
         </div>
       </div>
-      <div id="exposure-pill" class="pill"><span class="dot"></span><span id="exposure-label">LOCAL ONLY</span></div>
+      <div id="exposure-pill" class="pill"><span class="dot" aria-hidden="true"></span><span id="exposure-label">LOCAL ONLY</span></div>
     </header>
+
+    <main id="main-content" tabindex="-1">
 
     <div id="mokugyo-loader" class="mokugyo-overlay" role="status" aria-live="polite">
       <div class="mokugyo-stage">
@@ -633,6 +657,7 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
     <div id="lan-auth-banner" class="auth-banner">
       <strong>Intranet Bearer Token Required:</strong> Enter your <code>rsh_...</code> token to manage hosting from this LAN device.
       <div class="btn-row">
+        <label for="lan-token-input" class="sr-only">Intranet Bearer Token</label>
         <input id="lan-token-input" type="password" placeholder="rsh_..." autocomplete="off" />
         <button id="btn-save-lan-token" class="primary" type="button">Unlock Session</button>
       </div>
@@ -721,6 +746,8 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
 # Streamable HTTP MCP Path: /mcp</pre>
     </section>
 
+    </main>
+
     <footer>
       Roshi Sanctuary Hosting · Strictly Local-Only by Default · Controlled via <a href="{sm_url}">Roshi Server Manager</a>
     </footer>
@@ -777,10 +804,10 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
           <div id="qr-poll-note" class="badge cyan">Waiting for phone scan… polling live status</div>
         </div>
 
-        <div id="qr-status-box" class="status-box"></div>
+        <div id="qr-status-box" class="status-box" role="status" aria-live="polite"></div>
       </div>
 
-      <div id="tab-panel-profile" class="tab-panel" role="tabpanel">
+      <div id="tab-panel-profile" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-profile">
         <p style="margin:0 0 12px;color:var(--muted);font-size:0.86rem;">
           Register a named Signal profile for multiple linked phone numbers or separate local Signal Desktop profile directories.
         </p>
@@ -817,14 +844,52 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
             <button id="btn-save-profile" class="primary" type="submit">Save Signal Profile</button>
           </div>
         </form>
-        <div id="profile-status-box" class="status-box"></div>
+        <div id="profile-status-box" class="status-box" role="status" aria-live="polite"></div>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
+    const DASH_SUPPORTED_LOCALES = ["en", "es", "fr", "de", "pt", "ar", "zh", "ja", "hi", "vi"];
+    const DASH_RTL_LOCALES = new Set(["ar"]);
+    function resolveDashboardLocale() {{
+      const tryNorm = (raw) => {{
+        if (!raw || typeof raw !== "string") return "";
+        const c = raw.trim().replace(/_/g, "-");
+        if (!c) return "";
+        try {{
+          if (typeof Intl !== "undefined" && typeof Intl.Locale === "function") {{
+            const base = (new Intl.Locale(c).language || "").toLowerCase();
+            if (DASH_SUPPORTED_LOCALES.includes(base)) return base;
+          }}
+        }} catch (_) {{}}
+        const h = c.toLowerCase().split("-")[0];
+        return DASH_SUPPORTED_LOCALES.includes(h) ? h : "";
+      }};
+      try {{
+        const q = tryNorm(new URLSearchParams(window.location.search || "").get("lang") || "");
+        if (q) return q;
+      }} catch (_) {{}}
+      try {{
+        const s = tryNorm(localStorage.getItem("roshi_signal_site_lang") || localStorage.getItem("tw_locale") || "");
+        if (s) return s;
+      }} catch (_) {{}}
+      const list = Array.isArray(navigator.languages) && navigator.languages.length ? navigator.languages : [navigator.language || "en"];
+      for (const item of list) {{
+        const hit = tryNorm(item);
+        if (hit) return hit;
+      }}
+      return "en";
+    }}
+    function syncDashboardDocumentLocale() {{
+      const loc = resolveDashboardLocale();
+      document.documentElement.lang = loc;
+      document.documentElement.dir = DASH_RTL_LOCALES.has(loc) ? "rtl" : "ltr";
+    }}
+    syncDashboardDocumentLocale();
+
     let currentState = {initial_json};
     let sessionToken = sessionStorage.getItem("roshi_hosting_bearer") || "";
 
@@ -1022,7 +1087,10 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
       document.getElementById("tab-panel-profile").classList.toggle("active", !isQr);
     }}
 
+    let lastModalTrigger = null;
+
     function openAccountModal(tab, prefillPhone) {{
+      lastModalTrigger = document.activeElement;
       switchModalTab(tab || "qr");
       setBoxStatus("qr-status-box", "", "");
       setBoxStatus("profile-status-box", "", "");
@@ -1030,12 +1098,18 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
         document.getElementById("prof-phone").value = prefillPhone;
       }}
       document.getElementById("account-modal").classList.add("open");
+      const activeTab = document.querySelector("#account-modal .modal-tab.active");
+      if (activeTab) activeTab.focus();
     }}
 
     function closeAccountModal() {{
       stopQrPolling();
       setQrLoader(false);
       document.getElementById("account-modal").classList.remove("open");
+      if (lastModalTrigger && typeof lastModalTrigger.focus === "function") {{
+        lastModalTrigger.focus();
+      }}
+      lastModalTrigger = null;
     }}
 
     function renderAccounts(data) {{
@@ -1288,6 +1362,21 @@ def render_dashboard_html(status: dict[str, Any]) -> str:
     document.getElementById("btn-close-account-modal").addEventListener("click", closeAccountModal);
     document.getElementById("tab-btn-qr").addEventListener("click", () => switchModalTab("qr"));
     document.getElementById("tab-btn-profile").addEventListener("click", () => switchModalTab("profile"));
+    document.querySelectorAll("#account-modal [role='tab']").forEach((t) => {{
+      t.addEventListener("keydown", (ev) => {{
+        if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {{
+          ev.preventDefault();
+          const next = t.id === "tab-btn-qr" ? "profile" : "qr";
+          switchModalTab(next);
+          document.getElementById(next === "qr" ? "tab-btn-qr" : "tab-btn-profile").focus();
+        }}
+      }});
+    }});
+    document.addEventListener("keydown", (ev) => {{
+      if (ev.key === "Escape" && document.getElementById("account-modal").classList.contains("open")) {{
+        closeAccountModal();
+      }}
+    }});
     document.getElementById("account-modal").addEventListener("click", (ev) => {{
       if (ev.target && ev.target.id === "account-modal") closeAccountModal();
     }});

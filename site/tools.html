@@ -34,7 +34,7 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#main-content" data-i18n="skip.content">Skip to content</a>
 
   <header class="site-header" data-site-header>
     <div class="header-inner" data-header-inner>
@@ -44,49 +44,67 @@
       </a>
 
       <nav class="site-nav" aria-label="Primary">
+        <div class="site-lang-switcher">
+          <label class="visually-hidden" for="site-lang-select" data-i18n="lang.label">Language</label>
+          <select id="site-lang-select" class="site-lang-select" aria-label="Language" data-i18n-aria-label="lang.label">
+            <option value="en">EN · English</option>
+            <option value="es">ES · Español</option>
+            <option value="fr">FR · Français</option>
+            <option value="de">DE · Deutsch</option>
+            <option value="pt">PT · Português</option>
+            <option value="ar">AR · العربية</option>
+            <option value="zh">ZH · 中文</option>
+            <option value="ja">JA · 日本語</option>
+            <option value="hi">HI · हिन्दी</option>
+            <option value="vi">VI · Tiếng Việt</option>
+          </select>
+        </div>
+        <span id="site-i18n-status" class="visually-hidden" role="status" aria-live="polite"></span>
+
         <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
           <span class="menu-glyph" aria-hidden="true">☰</span>
-          <span>Menu</span>
+          <span data-i18n="nav.menu">Menu</span>
         </button>
 
         <ul id="site-menu" class="site-menu" popover="auto" data-site-menu>
-          <li><a href="index.html">Overview</a></li>
-          <li><a href="clients.html">All AIs &amp; Install</a></li>
-          <li><a href="capabilities.html">Capabilities &amp; Watch</a></li>
-          <li><a href="privacy.html">Privacy &amp; Security</a></li>
-          <li><a href="tools.html" aria-current="page">27 MCP Tools</a></li>
-          <li><a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></li>
+          <li><a href="index.html" data-i18n="nav.overview">Overview</a></li>
+          <li><a href="clients.html" data-i18n="nav.clients">All AIs &amp; Install</a></li>
+          <li><a href="capabilities.html" data-i18n="nav.capabilities">Capabilities &amp; Watch</a></li>
+          <li><a href="privacy.html" data-i18n="nav.privacy">Privacy &amp; Security</a></li>
+          <li><a href="tools.html" aria-current="page" data-i18n="nav.tools">27 MCP Tools</a></li>
+          <li><a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer"><span data-i18n="nav.github">GitHub</span> <span aria-hidden="true">↗</span></a></li>
         </ul>
       </nav>
     </div>
   </header>
 
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
 <section id="tools" class="section-shell" aria-labelledby="tools-title">
       <div class="section-heading">
         <p class="eyebrow">Complete public MCP contract</p>
-        <h2 id="tools-title">All 27 MCP tools</h2>
-        <p>Filter the live MCP tool catalog by category or keyword.</p>
+        <h2 id="tools-title" data-i18n="tools.heading">All 27 MCP tools</h2>
+        <p data-i18n="tools.lead">Filter the live MCP tool catalog by category or keyword.</p>
       </div>
 
       <div class="tool-controls">
-        <label class="search-field">
+        <label class="search-field" for="tool-search">
           <span class="visually-hidden">Filter MCP tools</span>
-          <input type="search" id="tool-search" placeholder="Filter tools (e.g. account, redact, resume, watch, desktop, hosting)...">
+          <input type="search" id="tool-search" placeholder="Filter tools (e.g. account, redact, resume, watch, desktop, hosting)..." data-i18n-placeholder="tools.search_placeholder">
         </label>
         <div class="filter-pills" role="group" aria-label="Filter by category">
-          <button type="button" class="filter-btn is-active" data-cat="all">All (27)</button>
-          <button type="button" class="filter-btn" data-cat="Accounts">Accounts</button>
-          <button type="button" class="filter-btn" data-cat="Read & Search">Read &amp; Search</button>
-          <button type="button" class="filter-btn" data-cat="Export & Resume">Export &amp; Resume</button>
-          <button type="button" class="filter-btn" data-cat="Privacy Policy">Privacy Policy</button>
-          <button type="button" class="filter-btn" data-cat="Watch & Triggers">Watch &amp; Triggers</button>
-          <button type="button" class="filter-btn" data-cat="Sending">Sending &amp; Headless</button>
-          <button type="button" class="filter-btn" data-cat="Hosting & Studio">Hosting &amp; Studio</button>
+          <button type="button" class="filter-btn is-active" data-cat="all" aria-pressed="true" data-i18n="tools.filter_all">All (27)</button>
+          <button type="button" class="filter-btn" data-cat="Accounts" aria-pressed="false">Accounts</button>
+          <button type="button" class="filter-btn" data-cat="Read & Search" aria-pressed="false">Read &amp; Search</button>
+          <button type="button" class="filter-btn" data-cat="Export & Resume" aria-pressed="false">Export &amp; Resume</button>
+          <button type="button" class="filter-btn" data-cat="Privacy Policy" aria-pressed="false">Privacy Policy</button>
+          <button type="button" class="filter-btn" data-cat="Watch & Triggers" aria-pressed="false">Watch &amp; Triggers</button>
+          <button type="button" class="filter-btn" data-cat="Sending" aria-pressed="false">Sending &amp; Headless</button>
+          <button type="button" class="filter-btn" data-cat="Hosting & Studio" aria-pressed="false">Hosting &amp; Studio</button>
         </div>
+        <span id="filter-status" class="visually-hidden" role="status" aria-live="polite">27 matching tools</span>
       </div>
 
-      <div tabindex="0" role="region" aria-labelledby="tools-table-caption" class="table-wrapper">
+      <div tabindex="0" role="region" aria-labelledby="tools-table-caption" class="table-wrapper table-wrap">
         <table class="responsive-table tools-table">
           <caption id="tools-table-caption">Roshi's Signal MCP 27-tool reference</caption>
           <thead>
@@ -138,7 +156,7 @@
       <a href="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">Glama Directory</a> ·
       <a href="https://mcp.so/servers/roshi-mcp-server" target="_blank" rel="noreferrer">MCP.so</a> ·
       <a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">GitHub Repository</a> ·
-      <a href="#top">Back to top &uarr;</a>
+      <a href="#top" data-i18n="footer.back_top">Back to top &uarr;</a>
     </p>
   </footer>
 </body>

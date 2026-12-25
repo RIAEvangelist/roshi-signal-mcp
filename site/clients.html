@@ -34,7 +34,7 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#main-content" data-i18n="skip.content">Skip to content</a>
 
   <header class="site-header" data-site-header>
     <div class="header-inner" data-header-inner>
@@ -44,28 +44,45 @@
       </a>
 
       <nav class="site-nav" aria-label="Primary">
+        <div class="site-lang-switcher">
+          <label class="visually-hidden" for="site-lang-select" data-i18n="lang.label">Language</label>
+          <select id="site-lang-select" class="site-lang-select" aria-label="Language" data-i18n-aria-label="lang.label">
+            <option value="en">EN · English</option>
+            <option value="es">ES · Español</option>
+            <option value="fr">FR · Français</option>
+            <option value="de">DE · Deutsch</option>
+            <option value="pt">PT · Português</option>
+            <option value="ar">AR · العربية</option>
+            <option value="zh">ZH · 中文</option>
+            <option value="ja">JA · 日本語</option>
+            <option value="hi">HI · हिन्दी</option>
+            <option value="vi">VI · Tiếng Việt</option>
+          </select>
+        </div>
+        <span id="site-i18n-status" class="visually-hidden" role="status" aria-live="polite"></span>
+
         <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
           <span class="menu-glyph" aria-hidden="true">☰</span>
-          <span>Menu</span>
+          <span data-i18n="nav.menu">Menu</span>
         </button>
 
         <ul id="site-menu" class="site-menu" popover="auto" data-site-menu>
-          <li><a href="index.html">Overview</a></li>
-          <li><a href="clients.html" aria-current="page">All AIs &amp; Install</a></li>
-          <li><a href="capabilities.html">Capabilities &amp; Watch</a></li>
-          <li><a href="privacy.html">Privacy &amp; Security</a></li>
-          <li><a href="tools.html">27 MCP Tools</a></li>
-          <li><a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></li>
+          <li><a href="index.html" data-i18n="nav.overview">Overview</a></li>
+          <li><a href="clients.html" aria-current="page" data-i18n="nav.clients">All AIs &amp; Install</a></li>
+          <li><a href="capabilities.html" data-i18n="nav.capabilities">Capabilities &amp; Watch</a></li>
+          <li><a href="privacy.html" data-i18n="nav.privacy">Privacy &amp; Security</a></li>
+          <li><a href="tools.html" data-i18n="nav.tools">27 MCP Tools</a></li>
+          <li><a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer"><span data-i18n="nav.github">GitHub</span> <span aria-hidden="true">↗</span></a></li>
         </ul>
       </nav>
     </div>
   </header>
 
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
 <section id="ai-clients" class="section-shell" aria-labelledby="ai-clients-title">
       <div class="section-heading">
         <p class="eyebrow">Open Model Context Protocol (stdio)</p>
-        <h2 id="ai-clients-title">Works with every major AI client</h2>
+        <h2 id="ai-clients-title" data-i18n="clients.heading">Works with every major AI client</h2>
         <p>
           Because Roshi's Signal MCP exposes a standard MCP 2.x stdio server through zero-config <code>bootstrap_mcp.py</code>, the exact same tools, ignore lists, redaction rules, and watch engine work across Antigravity, OpenAI Codex, Claude, Cursor, Windsurf, Cline, Zed, Gemini CLI, or standalone in your terminal.
         </p>
@@ -202,7 +219,7 @@ cd roshi-signal-mcp
       <a href="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">Glama Directory</a> ·
       <a href="https://mcp.so/servers/roshi-mcp-server" target="_blank" rel="noreferrer">MCP.so</a> ·
       <a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">GitHub Repository</a> ·
-      <a href="#top">Back to top &uarr;</a>
+      <a href="#top" data-i18n="footer.back_top">Back to top &uarr;</a>
     </p>
   </footer>
 </body>

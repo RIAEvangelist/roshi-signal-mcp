@@ -34,7 +34,7 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#main-content" data-i18n="skip.content">Skip to content</a>
 
   <header class="site-header" data-site-header>
     <div class="header-inner" data-header-inner>
@@ -44,24 +44,41 @@
       </a>
 
       <nav class="site-nav" aria-label="Primary">
+        <div class="site-lang-switcher">
+          <label class="visually-hidden" for="site-lang-select" data-i18n="lang.label">Language</label>
+          <select id="site-lang-select" class="site-lang-select" aria-label="Language" data-i18n-aria-label="lang.label">
+            <option value="en">EN · English</option>
+            <option value="es">ES · Español</option>
+            <option value="fr">FR · Français</option>
+            <option value="de">DE · Deutsch</option>
+            <option value="pt">PT · Português</option>
+            <option value="ar">AR · العربية</option>
+            <option value="zh">ZH · 中文</option>
+            <option value="ja">JA · 日本語</option>
+            <option value="hi">HI · हिन्दी</option>
+            <option value="vi">VI · Tiếng Việt</option>
+          </select>
+        </div>
+        <span id="site-i18n-status" class="visually-hidden" role="status" aria-live="polite"></span>
+
         <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
           <span class="menu-glyph" aria-hidden="true">☰</span>
-          <span>Menu</span>
+          <span data-i18n="nav.menu">Menu</span>
         </button>
 
         <ul id="site-menu" class="site-menu" popover="auto" data-site-menu>
-          <li><a href="index.html" aria-current="page">Overview</a></li>
-          <li><a href="clients.html">All AIs &amp; Install</a></li>
-          <li><a href="capabilities.html">Capabilities &amp; Watch</a></li>
-          <li><a href="privacy.html">Privacy &amp; Security</a></li>
-          <li><a href="tools.html">27 MCP Tools</a></li>
-          <li><a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></li>
+          <li><a href="index.html" aria-current="page" data-i18n="nav.overview">Overview</a></li>
+          <li><a href="clients.html" data-i18n="nav.clients">All AIs &amp; Install</a></li>
+          <li><a href="capabilities.html" data-i18n="nav.capabilities">Capabilities &amp; Watch</a></li>
+          <li><a href="privacy.html" data-i18n="nav.privacy">Privacy &amp; Security</a></li>
+          <li><a href="tools.html" data-i18n="nav.tools">27 MCP Tools</a></li>
+          <li><a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer"><span data-i18n="nav.github">GitHub</span> <span aria-hidden="true">↗</span></a></li>
         </ul>
       </nav>
     </div>
   </header>
 
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
 <section id="top" class="hero section-shell" aria-labelledby="hero-title">
       <figure class="hero-banner">
         <img
@@ -75,7 +92,7 @@
 
       <div class="hero-intro">
         <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Hermes · Antigravity Plugin · Open MCP 2.x Server · Standalone CLI</p>
-        <h1 id="hero-title">One local Signal MCP. <span>Every major AI, zero cloud relay.</span></h1>
+        <h1 id="hero-title"><span class="hero-lead-inline" data-i18n="hero.title_lead">One local Signal MCP.</span> <span data-i18n="hero.title_span">Every major AI, zero cloud relay.</span></h1>
         <p class="hero-lead">
           Read, search, export decrypted media, enforce lockable ignore lists and text redaction, automate watch triggers, auto-start Signal Desktop in the tray or ingest headless <code>signal-cli receive</code>, and optionally send Signal messages—installed and run 100% locally on your own machine, device, or private server with a Sanctuary Dashboard at <code>https://roshi.signal.local/</code>.
         </p>
@@ -135,8 +152,8 @@
 
       <div id="install" class="install-spotlight">
         <div class="install-copy">
-          <p class="eyebrow">Install in seconds</p>
-          <h2>Start with one command in Antigravity</h2>
+          <p class="eyebrow" data-i18n="hero.cta_kicker">Install in seconds</p>
+          <h2 data-i18n="hero.cta_heading">Start with one command in Antigravity</h2>
           <p>
             Installs the plugin manifest, all 27 MCP tools, the guided <code>roshi-signal-mcp</code> skill, and built-in safety rules. On first run, <code>bootstrap_mcp.py</code> creates an isolated venv automatically.
           </p>
@@ -145,7 +162,7 @@
         <div class="code-card">
           <div class="code-bar">
             <span>Antigravity CLI</span>
-            <button type="button" class="copy-btn" data-copy-button>Copy</button>
+            <button type="button" class="copy-btn" data-copy-button data-i18n="copy.button">Copy</button>
           </div>
           <pre><code>agy plugin install RIAEvangelist/roshi-signal-mcp</code></pre>
           <span class="copy-status" role="status" aria-live="polite" data-copy-status></span>
@@ -155,8 +172,8 @@
 
     <section class="section-shell" aria-label="Explore Documentation">
       <div class="section-heading">
-        <p class="eyebrow">Explore the Sanctuary</p>
-        <h2>Concise Topic Guides</h2>
+        <p class="eyebrow" data-i18n="cards.kicker">Explore the Sanctuary</p>
+        <h2 data-i18n="cards.heading">Concise Topic Guides</h2>
       </div>
       <div class="feature-grid">
         <a class="feature-card" href="clients.html">
@@ -192,7 +209,7 @@
       <a href="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">Glama Directory</a> ·
       <a href="https://mcp.so/servers/roshi-mcp-server" target="_blank" rel="noreferrer">MCP.so</a> ·
       <a href="https://github.com/RIAEvangelist/roshi-signal-mcp" target="_blank" rel="noreferrer">GitHub Repository</a> ·
-      <a href="#top">Back to top &uarr;</a>
+      <a href="#top" data-i18n="footer.back_top">Back to top &uarr;</a>
     </p>
   </footer>
 </body>

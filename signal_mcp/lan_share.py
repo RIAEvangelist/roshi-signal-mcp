@@ -706,6 +706,19 @@ def render_lan_signin_gate_html(service_name: str, *, canonical_hostname: str = 
     background: #08101c; color: #e6eef8; border: 1px solid #2b3c54; margin-bottom: 12px;
   }}
   input:focus {{ outline: none; border-color: #d4a853; }}
+  :focus-visible {{ outline: 3px solid #d4a853; outline-offset: 3px; }}
+  main#main-content:focus {{ outline: none; }}
+  main#main-content:focus-visible {{ outline: 3px solid #d4a853; outline-offset: 4px; }}
+  .skip-link {{
+    position: fixed; z-index: 1000; top: -120px; left: 16px;
+    padding: 10px 14px; border-radius: 10px;
+    background: #d4a853; color: #08101c; font-weight: 700; text-decoration: none;
+  }}
+  .skip-link:focus {{ top: 14px; }}
+  .sr-only {{
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }}
   button {{
     width: 100%; padding: 11px 16px; border-radius: 10px; border: none; cursor: pointer;
     background: linear-gradient(135deg, #d4a853, #e6c278); color: #08101c;
@@ -713,25 +726,64 @@ def render_lan_signin_gate_html(service_name: str, *, canonical_hostname: str = 
   }}
   .err {{ margin-top: 12px; font-size: 13px; color: #f87171; min-height: 18px; }}
   .note {{ margin-top: 14px; font-size: 12px; color: #7e90a8; }}
+  @media (max-width: 640px) {{
+    body {{ padding: 12px; }}
+    .card {{ padding: 20px 16px; }}
+  }}
 </style>
 </head>
 <body>
-  <div class="card">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <main id="main-content" class="card" tabindex="-1">
     <div class="pill">INTRANET (LAN) ACCESS</div>
     <h1>{safe_name}</h1>
-    <p id="status-msg">Enter the local Intranet access token shown on the host computer (or scan the QR code from the host dashboard).</p>
+    <p id="status-msg" role="status" aria-live="polite">Enter the local Intranet access token shown on the host computer (or scan the QR code from the host dashboard).</p>
     <form id="pair-form">
+      <label for="tok-input" class="sr-only">Intranet access token</label>
       <input id="tok-input" type="password" autocomplete="off" placeholder="rsh_..." required />
       <button type="submit" id="submit-btn">Sign In on This Device</button>
     </form>
-    <div class="err" id="err-box"></div>
+    <div class="err" id="err-box" role="alert" aria-live="assertive"></div>
     <div class="note">Sets a secure HttpOnly session cookie on this device — no token stays in the URL bar.{f" ({safe_host})" if safe_host else ""}</div>
     <div class="note" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
       Want trusted HTTPS padlock &amp; Installable App (PWA)? <a id="trust-link" href="/trust" style="color:#d4a853;font-weight:600;">Install Local CA Certificate</a>
     </div>
-  </div>
+  </main>
   <script>
     (function() {{
+      var SUPPORTED = ["en", "es", "fr", "de", "pt", "ar", "zh", "ja", "hi", "vi"];
+      var RTL = {{ ar: true }};
+      function normLocale(raw) {{
+        if (!raw || typeof raw !== "string") return "";
+        var c = raw.trim().replace(/_/g, "-");
+        if (!c) return "";
+        try {{
+          if (typeof Intl !== "undefined" && typeof Intl.Locale === "function") {{
+            var base = (new Intl.Locale(c).language || "").toLowerCase();
+            if (SUPPORTED.indexOf(base) !== -1) return base;
+          }}
+        }} catch (_) {{}}
+        var h = c.toLowerCase().split("-")[0];
+        return SUPPORTED.indexOf(h) !== -1 ? h : "";
+      }}
+      function syncPairingDocumentLocale() {{
+        var chosen = "";
+        try {{ chosen = normLocale(new URLSearchParams(window.location.search || "").get("lang") || ""); }} catch (_) {{}}
+        if (!chosen) {{
+          try {{ chosen = normLocale(localStorage.getItem("roshi_signal_site_lang") || localStorage.getItem("tw_locale") || ""); }} catch (_) {{}}
+        }}
+        if (!chosen) {{
+          var list = Array.isArray(navigator.languages) && navigator.languages.length ? navigator.languages : [navigator.language || "en"];
+          for (var i = 0; i < list.length; i++) {{
+            chosen = normLocale(list[i]);
+            if (chosen) break;
+          }}
+        }}
+        if (!chosen) chosen = "en";
+        document.documentElement.lang = chosen;
+        document.documentElement.dir = RTL[chosen] ? "rtl" : "ltr";
+      }}
+      syncPairingDocumentLocale();
       async function exchange(token) {{
         var err = document.getElementById("err-box");
         var msg = document.getElementById("status-msg");
